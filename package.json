@@ -1,0 +1,23 @@
+{
+  "name": "im-canvas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:creation": "esbuild im-canvas-creation-preview.mjs --bundle --minify --charset=utf8 --outfile=im-canvas-creation-preview.js",
+    "build:account": "esbuild im-canvas-home-account.jsx --bundle --minify --charset=utf8 --outfile=im-canvas-home-account.js",
+    "build:single-mixcut": "node build-single-mixcut.mjs",
+    "build:editor": "node build-single-mixcut.mjs && esbuild im-canvas-editor.jsx --bundle --minify --charset=utf8 --outfile=im-canvas-editor.js",
+    "build:project-edit-home": "esbuild im-canvas-project-edit-home.jsx --bundle --minify --charset=utf8 --outfile=im-canvas-project-edit-home.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.4",
+    "lucide-react": "0.475.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

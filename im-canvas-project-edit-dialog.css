@@ -1,0 +1,220 @@
+@font-face {
+  font-family: "IM Canvas Noto Sans SC";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/noto-sans-sc-character-options.woff2") format("woff2");
+}
+
+dialog.canvas-project-edit-dialog, dialog.canvas-project-confirm {
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+}
+
+dialog.canvas-project-edit-dialog {
+  width: 480px;
+  overflow: visible;
+  box-shadow: 0 12px 18px rgb(32 29 50 / 14%);
+}
+
+dialog.canvas-project-edit-dialog::backdrop { background: rgb(32 29 50 / 30%); }
+dialog.canvas-project-edit-dialog form, .canvas-project-edit-fields {
+  display: grid;
+  gap: 20px;
+}
+
+.canvas-project-edit-heading, .canvas-project-edit-footer, .canvas-project-confirm footer {
+  display: flex;
+  align-items: center;
+}
+
+.canvas-project-edit-heading { justify-content: space-between; gap: 12px; }
+.canvas-project-edit-dialog .canvas-project-edit-heading h2 {
+  margin: 0;
+  font: 500 20px/30px var(--im-font);
+}
+
+.canvas-project-edit-close, .canvas-project-more-trigger {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--im-control-radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.canvas-project-edit-close { width: 32px; height: 32px; }
+.canvas-project-edit-dialog .canvas-project-edit-close img { transform: scale(.9); }
+.canvas-project-more-trigger img { transform: rotate(90deg) scale(.9); }
+
+.canvas-project-edit-close:hover, .canvas-project-more-trigger:hover { background: var(--im-pane); }
+:is(.canvas-project-edit-dialog, .canvas-project-confirm) :is(button, input):focus-visible {
+  outline: 2px solid var(--im-focus);
+  outline-offset: 2px;
+}
+
+.canvas-project-edit-field { display: grid; gap: 8px; }
+.canvas-project-edit-label, .canvas-project-edit-type legend {
+  color: var(--editor-secondary);
+  font: 500 13px/20px var(--im-font);
+}
+
+.canvas-project-edit-label span, .canvas-project-edit-type legend span, .canvas-project-edit-error {
+  color: #b63e46;
+}
+
+.canvas-project-edit-error { margin: 0; font-size: 12px; }
+.canvas-project-edit-name {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--im-line);
+  border-radius: var(--im-control-radius);
+  background: var(--im-surface);
+  color: var(--im-ink);
+  font: 400 14px var(--im-font);
+}
+
+.canvas-project-edit-name::placeholder { color: var(--im-ink); opacity: .3; }
+.canvas-project-edit-type { min-width: 0; margin: 0; padding: 0; border: 0; }
+.canvas-project-edit-type legend { padding: 0; }
+.canvas-project-edit-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.canvas-project-edit-options label {
+  flex: 1 1 184px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--im-line);
+  border-radius: var(--im-control-radius);
+  font: 400 14px/15px "IM Canvas Noto Sans SC", var(--im-font);
+  letter-spacing: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.canvas-project-edit-options label:has(:checked) {
+  background: var(--im-accent-soft);
+  border-color: var(--im-purple);
+}
+
+.canvas-project-edit-options input {
+  appearance: none;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  background: url("assets/project-editor/radio-unchecked.svg") center no-repeat;
+}
+
+.canvas-project-edit-options input:checked {
+  background-image: url("assets/project-editor/radio-checked.svg");
+}
+
+@media (forced-colors: active) {
+  .canvas-project-edit-options input { appearance: auto; background: none; }
+}
+
+.canvas-project-edit-type p { margin: 0; color: var(--editor-secondary); font-size: 12px; line-height: 20px; }
+.canvas-project-edit-type[aria-invalid=true] legend { color: #b63e46; }
+.canvas-project-edit-footer {
+  padding-top: 20px;
+  border-top: 1px solid var(--im-line);
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.canvas-project-more { position: relative; }
+.canvas-project-more-trigger { width: 36px; height: 36px; background: var(--im-pane); }
+.canvas-project-more-trigger[aria-expanded=true] { background: var(--im-accent-soft); }
+.canvas-project-more-menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  width: 184px;
+  padding: 6px;
+  border: 1px solid var(--im-line);
+  border-radius: var(--im-popover-radius);
+  background: var(--im-surface);
+  box-shadow: 0 6px 10px rgb(32 29 50 / 12%);
+}
+
+.canvas-project-more-menu.above { top: auto; bottom: calc(100% + 8px); }
+.canvas-project-more-menu button {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--im-control-radius);
+  color: var(--im-ink);
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.canvas-project-more-menu button:hover, .canvas-project-more-menu button:focus-visible { background: var(--im-pane); }
+.canvas-project-more-menu button.danger { color: #b63e46; }
+:is(.canvas-project-edit-dialog, .canvas-project-confirm) .canvas-project-action {
+  min-width: 72px;
+  min-height: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--im-line);
+  border-radius: var(--im-control-radius);
+  color: var(--im-ink);
+  background: var(--im-surface);
+  box-shadow: none;
+  font: 400 13px var(--im-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:is(.canvas-project-edit-dialog, .canvas-project-confirm) .canvas-project-action:hover:not(:disabled) { border-color: var(--im-control-border); }
+.canvas-project-edit-dialog .canvas-project-action.primary {
+  border-color: transparent;
+  background: var(--im-primary-fill);
+  color: white;
+}
+
+.canvas-project-edit-dialog .canvas-project-action.primary:hover:not(:disabled) { background: var(--im-accent-hover); border-color: transparent; }
+:is(.canvas-project-edit-dialog, .canvas-project-confirm) .canvas-project-action:disabled { opacity: .3; cursor: default; }
+
+dialog.canvas-project-confirm {
+  width: 440px;
+  border: 0;
+  border-radius: var(--im-popover-radius);
+  box-shadow: 0 12px 40px rgb(20 18 33 / 16%);
+}
+
+.canvas-project-confirm[open] { display: grid; gap: 16px; }
+dialog.canvas-project-confirm::backdrop { background: rgb(20 18 33 / 40%); }
+.canvas-project-confirm h2 { margin: 0; font: 600 18px/27px var(--im-font); }
+.canvas-project-confirm .canvas-project-edit-close { margin-block: -3px; margin-inline-end: -6px; }
+.canvas-project-confirm p { margin: 0; color: var(--editor-secondary); font-size: 14px; line-height: 22px; }
+.canvas-project-confirm footer { justify-content: flex-end; gap: 8px; padding-top: 8px; }
+.canvas-project-confirm .canvas-project-action { height: 38px; padding-inline: 16px; border-radius: 7px; font-weight: 600; }
+.canvas-project-confirm .canvas-project-action.danger-filled {
+  color: white;
+  border-color: #a32343;
+  background: #a32343;
+}
+
+.canvas-project-confirm .canvas-project-action.danger-filled:hover:not(:disabled) { border-color: #a32343; background: #8b1e39; }
+.canvas-project-confirm .canvas-project-edit-error { color: #b63e46; }
+
+[data-theme=dark] :is(.canvas-project-more-menu button.danger, .canvas-project-edit-error, .canvas-project-edit-type[aria-invalid=true] legend) { color: #f1939c; }
+[data-theme=dark] :is(.canvas-project-edit-close, .canvas-project-more-trigger) img { filter: brightness(0) invert(.84); }
+[data-theme=dark] .canvas-project-edit-options input:not(:checked) { filter: brightness(0) invert(.7); }
+@media (max-height: 550px) { dialog.canvas-project-edit-dialog { overflow: auto; } }

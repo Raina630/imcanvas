@@ -1,0 +1,21 @@
+.canvas-audio-recorder {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0;
+  max-width: 100%; font-size: 12px; line-height: 1.5; color: var(--editor-secondary);
+}
+.canvas-audio-recorder button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px;
+  padding: 3px 9px; background: var(--im-pane); border: 1px solid var(--im-line); border-radius: 7px;
+  color: inherit; font: inherit; white-space: nowrap; cursor: pointer;
+}
+.canvas-audio-recorder button:hover { background: var(--im-accent-soft); color: var(--im-accent-hover); }
+.canvas-audio-recorder button:focus-visible { outline: 2px solid var(--im-focus); outline-offset: 1px; }
+.canvas-audio-recorder .is-recording { color: #ad2f39; background: #fff4f4; border-color: #efced1; }
+.canvas-audio-recorder time { font-variant-numeric: tabular-nums; }
+.canvas-audio-recorder .canvas-recorder-cancel { width: 30px; padding: 0; background: transparent; }
+.canvas-audio-recorder .canvas-recorder-notice { flex-basis: 100%; color: #a6373d; }
+@media (pointer: coarse) {
+  .canvas-audio-recorder button { min-height: 36px; }
+  .canvas-audio-recorder .canvas-recorder-cancel { width: 36px; }
+}
+
+.canvas-audio-recorder .canvas-recorder-cancel { display: none; }

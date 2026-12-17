@@ -1,0 +1,243 @@
+.canvas-content-node.canvas-screenplay-node { border-radius: 14px; }
+.canvas-screenplay-node.selected { outline-offset: -2px; }
+.canvas-screenplay-node .canvas-editor-node-title {
+  bottom: calc(100% + 6px);
+  left: -1px;
+  height: 19px;
+  gap: 5px;
+  font-weight: 500;
+  line-height: 19px;
+}
+.canvas-screenplay-node .canvas-inline-name { padding-inline: 0; }
+.canvas-screenplay-node .canvas-editor-node-title img { display: block; flex: none; }
+.canvas-screenplay-node .canvas-node-connect-handle { border: 0; background: transparent; }
+.canvas-screenplay-node .canvas-node-connect-handle img { display: block; }
+.im-screenplay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding-top: 34px;
+}
+.im-screenplay-card img { display: block; flex: none; }
+.im-screenplay-card p {
+  margin: 0;
+  color: color-mix(in srgb, var(--im-ink) 51%, var(--im-surface));
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+}
+.im-screenplay-card button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--im-purple);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.im-screenplay-card button:hover { background: var(--im-accent-hover); }
+.canvas-screenplay-node-config {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: 0 3px 9px rgb(43 31 74 / 7%);
+}
+.canvas-screenplay-node-config > button {
+  min-width: 31px;
+  min-height: 27px;
+  padding: 0 8px;
+  border-radius: 7px;
+}
+.canvas-screenplay-node-config > button img { display: block; flex: none; }
+:root[data-theme="dark"] .canvas-screenplay-node-config > button img { filter: brightness(2.3); }
+
+.im-screenplay-studio {
+  --screenplay-border: #cad1db;
+  --screenplay-divider: #dce0e6;
+  --screenplay-secondary: #656d7b;
+  --screenplay-soft: #f0f2f4;
+  --screenplay-input-border: #86909e;
+  box-sizing: border-box;
+  width: calc(100% - 48px);
+  height: calc(100% - 14px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 19px 23px;
+  overflow: hidden;
+  border: 1px solid var(--screenplay-divider);
+  border-radius: 14px;
+  background: var(--im-surface);
+  color: var(--im-ink);
+  font: 13px/1.55 var(--im-font);
+}
+:root[data-theme="dark"] .im-screenplay-studio {
+  --screenplay-border: var(--im-line);
+  --screenplay-divider: var(--im-line);
+  --screenplay-secondary: var(--im-muted);
+  --screenplay-soft: var(--im-pane);
+  --screenplay-input-border: var(--im-control-border);
+}
+.im-screenplay-studio[open] { display: flex; flex-direction: column; }
+.im-screenplay-studio::backdrop { background: rgb(0 0 0 / 47%); }
+.im-screenplay-studio :is(h2, h3, p) { margin: 0; }
+.im-screenplay-studio :is(button, select, input, textarea) {
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+}
+.im-screenplay-studio :where(button, select, input:not([type="file"]), textarea) {
+  border: 1px solid var(--screenplay-border);
+  border-radius: 8px;
+  background: var(--im-surface);
+}
+.im-screenplay-studio :where(input:not([type="file"]), textarea, select) { min-width: 0; padding: 5px 10px; }
+.im-screenplay-studio :is(input, textarea)::placeholder { color: var(--screenplay-secondary); opacity: 1; }
+.im-screenplay-studio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-weight: 500;
+}
+.im-screenplay-studio button:enabled:hover { background: var(--screenplay-soft); }
+.im-screenplay-studio button:disabled {
+  color: var(--screenplay-secondary);
+  background: var(--screenplay-soft);
+  cursor: default;
+}
+.im-screenplay-studio :is(button, input, textarea, select, summary):focus-visible,
+.im-screenplay-card button:focus-visible { outline: 2px solid var(--im-focus); outline-offset: 2px; }
+.im-screenplay-studio button svg { width: 15px; height: 15px; flex: none; }
+.im-screenplay-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: 10px;
+}
+.im-screenplay-heading h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.im-screenplay-test-label {
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f6efe4;
+  color: #915819;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.im-screenplay-studio .im-screenplay-close {
+  width: 26px;
+  height: 26px;
+  margin: -6px -11px -1px auto;
+  padding: 0;
+  border: 0;
+  color: var(--screenplay-secondary);
+}
+.im-screenplay-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding-right: 12px;
+  scrollbar-gutter: stable;
+}
+.im-screenplay-project { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.im-screenplay-project > input:not([type="file"]) { width: min(100%, 284px); height: 32px; }
+.im-screenplay-project > button { min-height: 32px; padding-inline: 14px; box-shadow: 0 1px 2px #151d2a12; }
+.im-screenplay-project > span, .im-screenplay-context > span,
+.im-screenplay-episodes, .im-screenplay-next > span { color: var(--screenplay-secondary); font-size: 12px; }
+.im-screenplay-tabs {
+  display: flex;
+  gap: 30px;
+  margin-top: 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--screenplay-divider);
+}
+.im-screenplay-tabs button {
+  min-height: 42px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--screenplay-secondary);
+  font-weight: 400;
+}
+.im-screenplay-tabs button[aria-selected="true"] { border-bottom-color: var(--im-ink); color: var(--im-ink); }
+.im-screenplay-tabs button:focus-visible { outline-offset: -2px; }
+.im-screenplay-context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 15px 0 12px; }
+.im-screenplay-context button { padding-block: 2px; border-radius: 4px; box-shadow: 0 1px 2px #151d2a12; }
+.im-screenplay-context > .im-screenplay-notice { color: var(--im-accent-hover); }
+.im-screenplay-workspace { display: grid; grid-template-columns: 198px minmax(0, 1fr) 257px; align-items: start; gap: 15px; }
+.im-screenplay-episodes > div:first-child { display: flex; justify-content: space-between; align-items: center; }
+.im-screenplay-episodes > div:first-child button { min-width: 26px; padding: 0; border: 0; color: var(--im-ink); }
+.im-screenplay-episodes p { margin-top: 10px; }
+.im-screenplay-episodes p + p { margin-top: 22px; }
+.im-screenplay-episode-list { display: grid; gap: 4px; margin-top: 8px; }
+.im-screenplay-episode-list button[aria-pressed="true"] { color: var(--im-accent-hover); background: var(--im-accent-soft); }
+
+.im-screenplay-editor {
+  display: grid;
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid var(--screenplay-divider);
+  border-radius: 13px;
+}
+.im-screenplay-editor-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.im-screenplay-editor-head h3 { font-size: 13px; }
+.im-screenplay-editor-head span { padding: 1px 8px; border-radius: 4px; background: var(--screenplay-soft); color: var(--screenplay-secondary); font-size: 10px; }
+.im-screenplay-editor-head button { margin-left: auto; border-radius: 4px; }
+.im-screenplay-editor > textarea { display: block; width: 100%; min-height: 300px; padding: 6px 11px; border-color: var(--screenplay-input-border); resize: none; }
+.im-screenplay-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+.im-screenplay-next button { min-height: 32px; padding: 4px 14px; }
+.im-screenplay-panel, .im-screenplay-notes { padding: 10px; border: 1px solid var(--screenplay-divider); border-radius: 8px; }
+.im-screenplay-notes { margin: 0 0 12px; }
+.im-screenplay-notes textarea { display: block; width: 100%; margin-top: 5px; resize: vertical; }
+.im-screenplay-version { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; overflow-wrap: anywhere; }
+.im-screenplay-panel pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.im-screenplay-panel button + button { margin-left: 8px; }
+
+.im-screenplay-settings { border: 1px solid var(--screenplay-border); border-radius: 14px; overflow: hidden; }
+.im-screenplay-settings summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--screenplay-soft); cursor: pointer; list-style: none; }
+.im-screenplay-settings summary::-webkit-details-marker { display: none; }
+.im-screenplay-settings:not([open]) summary svg { transform: rotate(-90deg); }
+.im-screenplay-settings[open] summary { border-bottom: 1px solid var(--screenplay-border); }
+.im-screenplay-setting-fields { display: grid; gap: 11px; padding: 14px 16px 12px; }
+.im-screenplay-setting-fields label { display: grid; gap: 6px; font-size: 12px; }
+.im-screenplay-setting-fields p { color: var(--screenplay-secondary); font-size: 12px; line-height: 20px; }
+.im-screenplay-setting-fields :is(select, input:not([type="file"])) { width: 100%; min-height: 32px; font-size: 13px; }
+.im-screenplay-setting-fields > button { border-radius: 4px; }
+.im-screenplay-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px 4px;
+  border: 1px solid var(--screenplay-border);
+  border-radius: 8px;
+}
+.im-screenplay-model :is(svg, small) { flex: none; color: var(--screenplay-secondary); }
+.im-screenplay-model select { min-height: 30px; padding-left: 0; border: 0; text-overflow: ellipsis; }
+.im-screenplay-setting-fields .im-screenplay-link { justify-self: start; padding: 0; border: 0; color: var(--im-accent-hover); }
+.im-screenplay-meta { display: grid; }
+
+@media (max-width: 920px) {
+  .im-screenplay-workspace { grid-template-columns: minmax(105px, 24%) minmax(0, 1fr); }
+  .im-screenplay-settings { grid-column: 2; }
+}
+@media (max-width: 550px) {
+  .im-screenplay-studio { width: calc(100% - 12px); padding: 13px; }
+  .im-screenplay-scroll { padding-right: 4px; }
+  .im-screenplay-tabs { gap: 16px; }
+  .im-screenplay-workspace { grid-template-columns: minmax(0, 1fr); }
+  .im-screenplay-settings { grid-column: 1; }
+  .im-screenplay-episodes p { display: none; }
+  .im-screenplay-episode-list { display: flex; flex-wrap: wrap; }
+  .im-screenplay-editor > textarea { min-height: 220px; }
+}

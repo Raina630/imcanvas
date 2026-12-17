@@ -1,0 +1,88 @@
+.imo-page,.imo-dialog {color:var(--im-ink);font:14px/1.55 var(--im-font);min-width:0}
+.imo-page *,.imo-dialog *,.imo-member-banner * {box-sizing:border-box}
+.imo-page [hidden],.imo-dialog [hidden] {display:none!important}
+.imo-page > h1 {margin:0 0 20px;font-size:24px}
+.imo-page p,.imo-dialog p,.imo-dialog h3 {margin:0}
+.imo-card {padding:20px;background:var(--im-surface);border:1px solid var(--im-line);border-radius:14px;box-shadow:var(--im-shadow)}
+.imo-card + .imo-card {margin-top:16px}
+.imo-toolbar,.imo-actions,.imo-pager,.imo-dialog header,.imo-dialog footer,.imo-choices,.imo-range,.imo-member-banner {display:flex;align-items:center;gap:8px}
+.imo-toolbar {justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.imo-toolbar p,.imo-dialog small,.imo-page small {color:var(--im-muted)}
+.imo-btn,.imo-icon,.imo-link {font:inherit;cursor:pointer;border:0;color:inherit}
+.imo-btn {display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:34px;padding:6px 14px;border:1px solid var(--im-line);border-radius:8px;background:var(--im-surface);font-size:13px;font-weight:550}
+.imo-btn:hover,.imo-icon:hover {background:var(--im-pane)}
+.imo-btn.is-primary {background:var(--im-ink);border-color:var(--im-ink);color:var(--im-surface)}
+.imo-btn.is-primary:hover {opacity:.9}
+.imo-btn:disabled,.imo-link:disabled {opacity:.5;cursor:default}
+.imo-page :is(button,input,select,textarea):focus-visible,.imo-dialog :is(button,input,select,textarea,summary):focus-visible,.imo-member-banner button:focus-visible {outline:2px solid var(--im-focus);outline-offset:2px}
+.imo-icon {width:30px;height:30px;display:grid;place-items:center;background:transparent;border-radius:6px;color:var(--im-muted)}
+.imo-scroll {overflow:auto;border-radius:9px 9px 0 0}
+.imo-scroll table {width:100%;border-spacing:0;border-collapse:collapse;text-align:left;font-size:13px}
+.imo-scroll th,.imo-scroll td {padding:12px 14px;border-bottom:1px solid var(--im-line);vertical-align:middle}
+.imo-scroll th {background:var(--im-pane);color:var(--im-muted);font-weight:600;white-space:nowrap}
+.imo-scroll td {overflow-wrap:anywhere}
+.imo-scroll td small {display:block}
+.imo-scroll tr:hover td {background:color-mix(in srgb,var(--im-pane) 50%,transparent)}
+.imo-scroll td:has(.imo-empty) {padding:0}
+.imo-empty {min-height:165px;display:flex;flex-flow:column;align-items:center;justify-content:center;gap:9px;color:var(--im-muted)}
+.imo-empty svg {width:38px;height:38px;color:color-mix(in srgb,var(--im-muted) 50%,var(--im-line));stroke-width:1.2}
+.imo-link {padding:3px 0;background:none;color:var(--im-purple);font-size:13px}
+.imo-link:hover {text-decoration:underline}
+.imo-scroll td:last-child:has([data-feedback]) {white-space:nowrap}
+.imo-scroll [data-material] {margin-left:14px}
+.imo-title {max-width:270px;text-align:left;overflow-wrap:anywhere}
+.imo-badge {display:inline-block;padding:2px 8px;font-size:12px;white-space:nowrap;border-radius:5px;background:var(--im-pane);color:var(--im-muted)}
+.imo-badge[data-tone=waiting] {background:#fff2d5;color:#815615}
+.imo-badge[data-tone=active] {background:#edf0ff;color:#5243a6}
+.imo-badge[data-tone=success] {background:#e6f6eb;color:#28754a}
+.imo-dialog {width:min(550px,calc(100vw - 30px));padding:0;margin:auto;background:var(--im-surface);border:1px solid var(--im-line);border-radius:15px;box-shadow:0 16px 60px #16142329;max-height:min(88dvh,850px);overflow:auto}
+.imo-dialog::backdrop {background:rgb(22 22 28 / 44%)}
+.imo-dialog header,.imo-dialog footer {padding:18px 24px;background:var(--im-surface);position:sticky;z-index:1}
+.imo-dialog header {top:0;justify-content:space-between}
+.imo-dialog footer {bottom:0;justify-content:flex-end}
+.imo-dialog h2 {font-size:18px;font-weight:650;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.imo-dialog h3 {font-size:14px;margin:0 0 7px}
+.imo-fields {padding:0 24px 6px;display:grid;gap:16px}
+.imo-fields > label,.imo-filter-grid > label {display:grid;align-content:start;gap:6px;font-size:13px;min-width:0}
+.imo-fields :is(input:not([type=radio]),textarea,select),.imo-filter-grid :is(input,select) {min-width:0;width:100%;border:1px solid var(--im-line);color:var(--im-ink);background:var(--im-surface);border-radius:8px;padding:7px 10px;font:inherit;min-height:35px}
+.imo-fields textarea {resize:vertical}
+.imo-fields small {font-size:12px}
+.imo-fields > .imo-help {margin-top:-12px}
+.imo-count-input {position:relative}
+.imo-count-input input {padding-right:57px!important}
+.imo-count-input span,.imo-count {font-size:12px;color:var(--im-muted)}
+.imo-count-input span {position:absolute;right:11px;top:50%;transform:translateY(-50%)}
+.imo-count {justify-self:end;margin-top:-3px}
+.imo-dialog fieldset,.imo-filter-grid fieldset {margin:0;padding:0;border:0;min-width:0}
+.imo-dialog legend,.imo-filter-grid legend {padding:0;margin:0 0 5px;font-size:13px}
+.imo-choices {gap:18px;flex-wrap:wrap}
+.imo-choices label {display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.imo-choices input {accent-color:var(--im-ink);margin:0}
+.imo-status {margin:12px 0!important;color:var(--im-muted);font-size:13px}
+.imo-error {font-size:13px;color:#b73c36}
+.imo-filter-grid {display:grid;grid-template-columns:minmax(90px,.7fr) minmax(160px,1fr) minmax(260px,1.35fr) minmax(140px,1fr);gap:12px}
+.imo-range {gap:5px}
+.imo-range input {flex:1}
+.imo-range span {color:var(--im-muted);font-size:12px}
+.imo-filters .imo-actions {margin-top:12px}
+.imo-excerpt {display:block;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imo-dialog dl {margin:0;display:grid;gap:6px}
+.imo-dialog dl div {display:grid;grid-template-columns:74px 1fr}
+.imo-dialog dt {color:var(--im-muted)}
+.imo-dialog dd {margin:0;overflow-wrap:anywhere}
+.imo-dialog pre {margin:0;padding:12px;border-radius:8px;background:var(--im-pane);white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:55vh;overflow:auto}
+.imo-images img {width:100%;height:auto;margin-top:5px}
+.imo-prose {white-space:pre-wrap;overflow-wrap:anywhere}
+.imo-pager.imm-pagination {justify-content:flex-end;margin-top:14px;font-size:12px;color:var(--im-muted)}
+.imo-pager.imm-pagination button {box-sizing:border-box;width:30px;height:30px;min-height:30px;padding:0;border:1px solid var(--im-line);border-radius:7px;background:var(--im-surface);color:var(--im-ink);font-size:20px;line-height:1;}
+.imo-pager.imm-pagination button:hover:not(:disabled) {border-color:#b8ade5;color:#5946bd;background:#faf9ff;}
+.imo-pager.imm-pagination button:disabled {opacity:.45;}
+.imo-pager.imm-pagination button svg {width:16px;height:16px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.imo-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.imo-member-banner {position:fixed;z-index:150;bottom:16px;left:50%;transform:translateX(-50%);max-width:min(570px,calc(100vw - 32px));gap:10px;padding:9px 12px;border:1px solid var(--im-line);border-radius:9px;background:var(--im-surface);box-shadow:0 3px 20px #25243526;color:var(--im-ink);font:14px/1.4 var(--im-font)}
+.imo-member-banner>svg {flex:none;color:var(--im-purple)}
+.imo-member-banner button {font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.imo-member-banner button:last-child {display:grid;place-items:center;flex:none;width:26px;height:26px}
+.imo-member-dialog {width:min(440px,calc(100vw - 30px))}
+@media(max-width:1180px) {.imo-filter-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px) {.imo-filter-grid {grid-template-columns:1fr}.imo-card {padding:14px}.imo-dialog header,.imo-dialog footer {padding:15px 18px}.imo-fields {padding-inline:18px}}

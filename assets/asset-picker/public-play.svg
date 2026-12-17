@@ -1,0 +1,23 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="15.4667" viewBox="0 0 14 15.4667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="&#230;&#146;&#173;&#230;&#148;&#190;">
+<g clip-path="url(#clip0_0_435)">
+<g id="Vector" filter="url(#filter0_d_0_435)">
+<path d="M3.88889 3.73333L10.1111 7.73333L3.88889 11.7333V3.73333Z" fill="white"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_435" x="-42.5873" y="-26.4163" width="99.1746" height="100.952" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="16.3265"/>
+<feGaussianBlur stdDeviation="22.8571"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.21 0 0 0 0.14 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_435"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_435" result="shape"/>
+</filter>
+<clipPath id="clip0_0_435">
+<rect width="14" height="15.4667" rx="7" fill="white"/>
+</clipPath>
+</defs>
+</svg>

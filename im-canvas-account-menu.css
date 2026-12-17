@@ -1,0 +1,117 @@
+.canvas-account-area { display: flex; align-items: center; gap: 8px; position: relative; margin-left: auto; pointer-events: auto; }
+.canvas-account-pill { height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 7px; padding: 4px; border: 1px solid var(--im-line); border-radius: 24px; background: var(--im-surface); box-shadow: 0 2px 7px #1f293314; }
+.canvas-account-pill button { color: var(--editor-secondary); cursor: pointer; }
+.canvas-account-icon-button { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; }
+.canvas-account-icon-button:hover { background: var(--im-pane); }
+.canvas-account-badge { position: absolute; top: -3px; right: -2px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; border-radius: 10px; background: #db3d37; color: #fff; font-size: 11px; line-height: 1; }
+.canvas-account-avatar-button, .canvas-account-profile-avatar { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--im-line); border-radius: 50%; background: var(--im-pane); color: var(--im-ink); font-size: 17px; font-weight: 700; }
+.canvas-account-avatar-button { padding: 0; }
+.canvas-account-avatar-button > span, .canvas-account-profile-avatar > span { display: grid; place-items: center; width: 100%; height: 100%; background: var(--im-accent-soft); color: var(--im-purple); }
+.canvas-account-avatar-button img, .canvas-account-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.canvas-account-popover { position: absolute; z-index: 20; top: calc(100% + 10px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: min(780px, calc(100dvh - 76px)); overflow: auto; border: 1px solid var(--im-line); border-radius: 16px; background: var(--im-surface); box-shadow: 0 12px 36px #25243524; color: var(--im-ink); pointer-events: auto; }
+.canvas-account-profile { padding: 16px; }
+.canvas-account-profile-header { display: flex; align-items: center; gap: 12px; padding: 0 4px 14px; }
+.canvas-account-profile-avatar { width: 50px; height: 50px; flex-basis: 50px; font-size: 23px; }
+.canvas-account-profile-identity { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.canvas-account-profile-identity strong { overflow: hidden; color: var(--im-ink); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-account-profile-identity span { overflow: hidden; color: var(--im-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.canvas-account-credit-card { padding: 12px 14px; border: 1px solid var(--im-line); border-radius: 13px; background: var(--im-pane); }
+.canvas-account-credit-label { display: flex; align-items: center; gap: 8px; color: var(--im-muted); font-size: 14px; }
+.canvas-account-credit-card > strong { display: block; margin: 3px 0 0; color: var(--im-ink); font-size: 28px; line-height: 1.15; }
+.canvas-account-settings-list { margin-top: 12px; padding: 8px 0 0; border-top: 1px solid var(--im-line); }
+.canvas-account-settings-list > :is(button, a) > svg:first-child { color: var(--editor-secondary); }
+.canvas-account-settings-list > :is(button, a):hover { background: var(--im-pane); }
+.canvas-account-settings-list > :is(button, a) { width: 100%; min-height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--im-ink); text-align: left; font: inherit; cursor: pointer; }
+.canvas-account-settings-list > :is(button, a) span { flex: 1; }
+.canvas-account-settings-list > :is(button, a) > svg:last-child { color: var(--im-muted); }
+.canvas-account-theme-row { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 7px; padding: 4px 8px; color: var(--im-ink); }
+.canvas-account-theme-row > span { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.canvas-account-theme-row > span svg { color: var(--editor-secondary); }
+.canvas-account-theme-options { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--im-pane); }
+.canvas-account-theme-options button { min-height: 29px; padding: 3px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--editor-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.canvas-account-theme-options button[aria-pressed="true"] { border-color: var(--im-line); background: var(--im-surface); color: var(--im-ink); box-shadow: 0 1px 3px #25243512; }
+.canvas-account-notification-panel { width: min(340px, calc(100vw - 24px)); padding: 12px; }
+.canvas-account-notification-panel > header { display: flex; align-items: center; justify-content: space-between; padding: 2px 3px 10px; border-bottom: 1px solid var(--im-line); }
+.canvas-account-notification-panel > header strong { font-size: 15px; }
+.canvas-account-notification-panel > header button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--im-muted); cursor: pointer; }
+.canvas-account-notification-item { width: 100%; display: grid; grid-template-columns: 8px 1fr auto; align-items: start; gap: 9px; padding: 12px 3px; border: 0; border-bottom: 1px solid var(--im-line); background: transparent; color: var(--im-ink); text-align: left; font: inherit; cursor: pointer; }
+.canvas-account-notification-item.is-read { grid-template-columns: 1fr auto; }
+.canvas-account-notification-item:hover { background: var(--im-pane); }
+.canvas-account-notification-dot { width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--im-purple); }
+.canvas-account-notification-item > span:nth-child(2) { display: grid; gap: 3px; }
+.canvas-account-notification-item strong { font-size: 13px; }
+.canvas-account-notification-item small, .canvas-account-notification-item time { color: var(--im-muted); font-size: 11px; }
+.canvas-account-popover { overscroll-behavior: contain; }
+.canvas-account-popover:focus { outline: 0; }
+.canvas-account-notification-dot[hidden] { display: none; }
+.canvas-account-profile-identity small, .canvas-account-credit-label small { color: var(--im-muted); font-size: 12px; }
+.canvas-account-credit-label small { margin-left: auto; }
+.canvas-account-settings-list a { text-decoration: none; }
+.canvas-account-admin-list { margin-top: 6px; }
+.im-home-account-area { display: flex; align-items: center; gap: 5px; }
+.im-home-profile-button { min-width: 0; flex: 1; display: flex; align-items: center; gap: 9px; padding: 5px; border: 0; border-radius: 8px; background: transparent; color: var(--im-ink); text-align: left; }
+.im-home-profile-button .canvas-account-profile-avatar { width: 36px; height: 36px; flex-basis: 36px; font-size: 15px; }
+.im-home-account-area :is(.im-home-profile-button,.canvas-account-icon-button):is(:hover,[aria-expanded="true"]) { background: var(--im-accent-soft); }
+.im-home-profile-label { display: grid; min-width: 0; }
+.im-home-profile-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.im-home-profile-label small { color: var(--im-muted); font-size: 11px; }
+.im-home-account-area .canvas-account-notifications { flex: 0 0 36px; color: var(--im-muted); cursor: pointer; }
+.im-home-account-area .canvas-account-badge { top: -1px; right: 0; min-width: 15px; height: 15px; font-size: 10px; }
+.im-home-account-popover { position: fixed; inset: auto; z-index: 32; max-height: calc(100dvh - 20px); }
+.sidebar-collapsed .im-home-account-area { flex-direction: column-reverse; }
+.sidebar-collapsed .im-home-profile-label { display: none; }
+.im-shell .im-home-account-area { min-height:60px; gap:0; }
+.im-shell .im-home-profile-button { gap:12px; min-height:42px; padding:3px 4px; border-radius:21px; }
+.im-shell .im-home-profile-button[aria-expanded="true"] { background:var(--im-pane); }
+.im-shell .im-home-profile-button .canvas-account-profile-avatar { width:34px; height:34px; flex-basis:34px; font-size:14px; }
+.im-shell .im-home-profile-label strong { font-size:14px; line-height:20px; font-weight:500; }
+.im-shell .im-home-profile-label small { font-size:12px; line-height:16px; }
+.im-shell .im-home-account-area .canvas-account-notifications { width:40px; height:40px; flex:0 0 auto; border-radius:8px; }
+.im-shell .im-home-account-area .canvas-account-badge { top:4px; right:4px; min-width:12px; height:12px; padding:0 2px; font-size:8px; background:#b63e46; }
+.canvas-account-popover:is(.im-projects-account-profile,.im-editor-account-profile) { display:grid; gap:8px; border-radius:14px; box-shadow:0 8px 24px #2624361a; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-profile-header { min-height:48px; padding:0; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-profile-avatar { width:48px; height:48px; flex-basis:48px; }
+.im-shell .canvas-account-profile-avatar,
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-profile-avatar { border:0; font-weight:500; }
+:root:not([data-theme="dark"]) :is(.im-shell,.im-projects-account-profile,.im-editor-account-profile) .canvas-account-profile-avatar > span { color:#5137b7; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-profile-identity strong { font-weight:500; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-credit-card { padding:14px; border-radius:10px; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-credit-card > strong { font-family:Inter,var(--im-font); font-weight:500; line-height:34px; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-settings-list { display:grid; gap:8px; margin:0; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-settings-list > :is(button,a),
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-theme-row { min-height:40px; padding:0 9px; gap:8px; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-theme-row > span { gap:8px; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-theme-options { gap:8px; padding:0; background:transparent; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-theme-options button { width:48px; min-height:32px; padding:0; border-color:var(--im-line); background:var(--im-surface); color:var(--im-ink); font-size:13px; }
+:is(.im-projects-account-profile,.im-editor-account-profile) .canvas-account-theme-options button[aria-pressed="true"] { border-color:var(--im-purple); background:var(--im-accent-soft); color:var(--im-nav-accent,var(--im-purple)); box-shadow:none; }
+/* 通知弹窗：与个人中心弹窗同位置、同风格 */
+.canvas-account-notification-panel { width:min(360px,calc(100vw - 24px)); padding:16px; border-radius:14px; box-shadow:0 8px 24px #2624361a; }
+.canvas-account-notification-panel > header { padding:0 4px 12px; }
+.canvas-account-notification-panel > header strong { font-size:16px; font-weight:500; }
+.canvas-account-notification-panel > header button { width:32px; height:32px; border-radius:8px; }
+.canvas-account-notification-panel > header button:hover { background:var(--im-pane); color:var(--im-ink); }
+.canvas-account-notification-item { padding:12px 8px; border-radius:8px; }
+.canvas-account-notification-item:last-child { border-bottom:0; }
+.canvas-account-notification-item strong { font-size:14px; font-weight:500; }
+.canvas-account-notification-item small, .canvas-account-notification-item time { font-size:12px; }
+@media (max-width: 760px) {
+  .im-home-account-popover { max-height: calc(100dvh - 82px); }
+}
+@media (max-width: 360px) {
+  .im-projects-account-profile .canvas-account-theme-options { gap:4px; }
+  .im-projects-account-profile .canvas-account-theme-options button { width:42px; }
+}
+[data-theme="dark"] :is(.canvas-account-avatar-button, .canvas-account-profile-avatar) > span { color: #c1b1ff; }
+
+.canvas-account-area:has(.canvas-account-pill) { transform:translateY(-4px); }
+.canvas-account-pill .canvas-account-badge { top:0; right:0; min-width:12px; height:12px; padding:0 2px; background:#b63e46; font-size:8px; }
+.canvas-account-area .im-editor-account-profile { top:calc(100% + 12px); right:7px; }
+.im-editor-account-profile .canvas-account-settings-list { padding:0; border:0; }
+.im-editor-account-profile .canvas-account-admin-list { padding-top:8px; border-top:1px solid var(--im-line); }
+.im-editor-account-profile .canvas-account-settings-list > :is(button,a) > :is(.im-editor-account-glyph,.im-editor-account-arrow) { flex:none; }
+.im-editor-account-glyph { display:grid; flex:none; place-content:center; width:17px; height:17px; }
+.im-editor-account-glyph.is-wallet { width:16px; height:16px; }
+.im-editor-account-glyph.is-wallet img { transform:scale(.8); }
+.im-editor-account-glyph:is(.is-preferences,.is-appearance) img { transform:scale(.85); }
+.im-editor-account-arrow { font-size:12px; color:var(--im-ink); }
+:root[data-theme="dark"] .im-editor-account-glyph img { filter:brightness(2.25); }

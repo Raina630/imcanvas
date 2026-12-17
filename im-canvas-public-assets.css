@@ -1,0 +1,65 @@
+#canvas-panel-public-assets {
+  margin-block-start: calc(var(--canvas-panel-top) - 2px);
+  box-shadow: 0 3px 12px rgb(68 51 91 / 8%);
+}
+#canvas-panel-public-assets .canvas-node-list-header { flex-basis: 53px; padding-inline: 15px; }
+#canvas-panel-public-assets .canvas-node-list-title { font-weight: 700; }
+#canvas-panel-public-assets .canvas-node-list-tools { gap: 2px; }
+#canvas-panel-public-assets .canvas-node-list-tools button { display: grid; place-items: center; width: 20px; height: 24px; padding: 0; }
+.canvas-public-folders img { transform: scale(.7); }
+.canvas-public-body {
+  position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 12px; padding: 16px 15px 0;
+}
+.canvas-assets-search.canvas-public-search { flex: 0 0 34px; gap: 8px; padding-inline: 10px; }
+.canvas-public-search input { font-size: 13px; }
+.canvas-public-search input::placeholder { color: var(--im-muted); opacity: .6; }
+.canvas-public-navigation { display: flex; flex: 0 0 35px; align-items: center; justify-content: space-between; gap: 8px; }
+.canvas-public-navigation [role=tablist] { display: flex; align-self: stretch; min-width: 0; gap: clamp(6px, 1.3vw, 16px); overflow-x: auto; scrollbar-width: none; }
+.canvas-public-navigation button, .canvas-public-facets button { border: 0; color: var(--editor-secondary); background: transparent; font: inherit; cursor: pointer; }
+.canvas-public-navigation [role=tab] { position: relative; flex: none; padding: 0; font-size: 14px; line-height: 21px; font-weight: 500; }
+.canvas-public-navigation [role=tab][aria-selected=true] { color: var(--im-accent-hover); font-weight: 700; }
+.canvas-public-navigation [aria-selected=true]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 1px; background: currentColor; }
+.canvas-public-navigation .canvas-public-filter { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 4px; }
+.canvas-public-filter:is(:hover, [aria-expanded=true]) { background: var(--im-accent-soft); }
+.canvas-public-navigation button:focus-visible { outline: 2px solid var(--im-focus); outline-offset: -2px; }
+.canvas-editor-tool-dock > #canvas-panel-public-assets { position: relative; overflow: visible; }
+#canvas-panel-public-assets .canvas-public-body { position: static; }
+.canvas-public-facets { position: absolute; z-index: 3; inset: 0 auto 0 calc(100% + 6px); width: 285px; }
+.canvas-public-facets > .im-public-filter-controls { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--im-line); border-radius: 12px; background: var(--im-surface); box-shadow: 0 3px 9px #2b1f4a12; }
+.canvas-public-facets .im-reference-filter-heading button { color: var(--editor-secondary); background: transparent; cursor: pointer; }
+.canvas-public-facets .im-reference-filter-heading button,
+.canvas-public-facets .im-reference-expand,
+.canvas-public-facets .im-reference-clear { border: 0; }
+.canvas-public-facets button:focus-visible { outline: 2px solid var(--im-focus); outline-offset: -2px; }
+@media (max-width: 800px) {
+  .canvas-public-facets { inset: 0 0 0 auto; width: min(285px, 100%); }
+}
+.canvas-public-results { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 15px; }
+.canvas-public-results .canvas-project-assets-grid { gap: 12px; }
+.canvas-public-results .canvas-project-asset-card { border-radius: 8px; }
+.canvas-public-results .canvas-asset-preview-trigger {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; padding: 8px 8px 10px;
+}
+.canvas-public-results .canvas-project-asset-preview { aspect-ratio: 140 / 119; border-radius: 4px; background: color-mix(in srgb, var(--im-line) 60%, var(--im-surface)); }
+.canvas-public-results .canvas-project-asset-type-tag {
+  top: 4px; left: 4px; padding: 1px 6px 2px; border: 0; border-radius: 4px; background: rgb(36 35 48 / 60%);
+  color: #fff; font-size: 10px; line-height: 15px; font-weight: 400;
+}
+.canvas-public-collage { position: absolute; inset: 0; display: grid; gap: 1px; grid-template: 65.22% minmax(0,1fr) / repeat(2,minmax(0,1fr)); background: var(--im-surface); }
+.canvas-public-collage img { min-width: 0; min-height: 0; }
+.canvas-public-collage img:first-child, .canvas-public-collage[data-count="2"] img { grid-column: 1 / -1; }
+.canvas-public-results .canvas-project-asset-info { display: grid; gap: 6px; width: 100%; padding: 0; text-align: start; }
+.canvas-public-results .canvas-project-asset-name { color: var(--im-ink); font-size: 11px; line-height: 18px; font-weight: 500; }
+.canvas-public-card-tags { display: flex; gap: 4px; height: 18px; overflow: hidden; }
+.canvas-public-card-tags span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px 2px; border-radius: 4px;
+  color: var(--editor-secondary); background: color-mix(in srgb, var(--im-line) 60%, var(--im-surface)); font-size: 10px; line-height: 15px; }
+.canvas-public-results .canvas-project-asset-text { display: flex; align-items: center; padding: 8px; background: transparent; }
+.canvas-public-results .canvas-project-asset-text::after { display: none; }
+.canvas-public-results .canvas-project-asset-text .canvas-asset-text-preview.is-compact { display: -webkit-box; height: auto; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
+.canvas-public-results .canvas-project-asset-play { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border: none; background: rgb(0 0 0 / 40%); }
+.canvas-public-results .canvas-project-asset-play img { width: auto; height: auto; }
+.canvas-public-results .canvas-project-asset-preview > .canvas-project-asset-wave { width: auto; height: auto; }
+@media (hover:hover) and (pointer:fine) {
+  .canvas-public-results .canvas-project-asset-card:not(:hover):not(:focus-within) .canvas-project-asset-add { opacity: 0; pointer-events: none; }
+}
+:root[data-theme=dark] #canvas-panel-public-assets :is(.canvas-node-list-tools, .canvas-public-search, .canvas-public-filter, .canvas-public-field-chevron) img { filter: brightness(1.8); }

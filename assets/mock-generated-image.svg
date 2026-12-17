@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eeeaff"/><stop offset="1" stop-color="#f8f5ff"/></linearGradient>
+    <linearGradient id="orb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8973f5"/><stop offset="1" stop-color="#b9aafa"/></linearGradient>
+  </defs>
+  <rect width="960" height="640" rx="28" fill="url(#bg)"/>
+  <circle cx="480" cy="276" r="118" fill="url(#orb)" opacity=".9"/>
+  <path d="M288 505c26-93 99-145 192-145s166 52 192 145" fill="#6650db" opacity=".82"/>
+  <circle cx="480" cy="267" r="62" fill="#fff" opacity=".9"/>
+  <path d="M420 263c8-41 36-63 69-63 28 0 51 17 63 48-29-10-58-7-79 9-17 13-34 16-53 6Z" fill="#6650db"/>
+  <text x="480" y="578" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="24" font-weight="600" fill="#5d4ac6">MOCK IMAGE PREVIEW</text>
+</svg>

@@ -1,0 +1,90 @@
+:root {
+  --im-project-menu-max-height: 360px;
+  color-scheme: light;
+  --im-font: "Noto Sans SC", "Noto Sans CJK SC", Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --im-ink: #242330;
+  --im-muted: #666579;
+  --im-line: #e5e5eb;
+  --im-surface: #fff;
+  --im-pane: #f9f9fc;
+  --im-page: #f7f7fb;
+  --im-control-border: #848094;
+  --im-primary-fill: #6248d9;
+  --im-purple: #6953de;
+  --im-accent-soft: #ece8fa;
+  --im-accent-hover: #5c46ce;
+  --im-focus: #9684ed;
+  --im-shadow: 0 3px 12px #44335b0d;
+  --im-dialog-radius: 16px;
+  --im-popover-radius: 12px;
+  --im-control-radius: 8px;
+  --im-dialog-shadow: 0 24px 72px #211b3830, 0 4px 16px #211b3810;
+  --im-popover-shadow: 0 12px 32px #211b3824, 0 2px 8px #211b380a;
+  --im-backdrop: #1c19334d;
+  --im-backdrop-stacked: #1c193324;
+  --editor-secondary: #51505d;
+  --editor-soft-shadow: 0 2px 7px #2d20500d;
+  --editor-tint-line: color-mix(in srgb, var(--im-purple) 38%, var(--im-line));
+  --im-scrollbar-size: 30px;
+  --im-scrollbar-track: #e8e8e8;
+  --im-scrollbar-thumb: #c1c1c1;
+  --im-scrollbar-thumb-hover: #adadad;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --im-ink: #f1f0f7;
+  --im-muted: #aaa9b6;
+  --im-line: #3b3a47;
+  --im-surface: #24232d;
+  --im-pane: #1c1b24;
+  --im-page: #1b1b23;
+  --im-control-border: #787387;
+  --im-accent-soft: #39304f;
+  --im-dialog-shadow: 0 24px 72px #0008, 0 4px 16px #0003;
+  --im-popover-shadow: 0 12px 32px #0006, 0 2px 8px #0003;
+  --im-backdrop: #09081180;
+  --im-backdrop-stacked: #09081140;
+  --editor-secondary: #c0becb;
+  --editor-float-shadow: 0 8px 30px #0007;
+  --im-scrollbar-track: #363540;
+  --im-scrollbar-thumb: #666572;
+  --im-scrollbar-thumb-hover: #777583;
+}
+
+/* Keep every visible scroll area on the same neutral, rounded scrollbar. */
+* {
+  scrollbar-width: auto;
+  scrollbar-color: var(--im-scrollbar-thumb) var(--im-scrollbar-track);
+}
+*::-webkit-scrollbar {
+  width: var(--im-scrollbar-size);
+  height: var(--im-scrollbar-size);
+}
+*::-webkit-scrollbar-track {
+  background: var(--im-scrollbar-track);
+  border-radius: calc(var(--im-scrollbar-size) / 2);
+}
+*::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  min-width: 48px;
+  background: var(--im-scrollbar-thumb);
+  border: 7px solid var(--im-scrollbar-track);
+  border-radius: calc(var(--im-scrollbar-size) / 2);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--im-scrollbar-thumb-hover);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Media selection uses the existing library image-picker control. */
+:is(.graphic-workbench, .oral-workbench, .mixcut-workbench) input.im-media-checkbox[type="checkbox"] {
+  appearance: none; box-sizing: border-box; width: 19px; height: 19px; margin: 0; padding: 0;
+  border: 1px solid #9b9ba4; border-radius: 5px; background: white;
+  box-shadow: 0 1px 4px #25233126; cursor: pointer;
+}
+:is(.graphic-workbench, .oral-workbench, .mixcut-workbench) input.im-media-checkbox:checked { border-color: var(--im-purple); background: var(--im-purple); }
+input.im-media-checkbox:checked::after { content: ''; display: block; width: 4px; height: 9px; margin: 2px 0 0 6px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+input.im-media-checkbox:focus-visible { outline: 2px solid var(--im-focus); outline-offset: 3px; }
+input.im-media-checkbox:disabled { cursor: default; opacity: .5; }

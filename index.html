@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>我的画布 · IM 画布</title>
+  <link rel="stylesheet" href="im-canvas-theme.css">
+  <link rel="stylesheet" href="im-canvas.css">
+  <link rel="stylesheet" href="im-canvas-library.css">
+  <link rel="stylesheet" href="im-canvas-library-groups.css">
+  <link rel="stylesheet" href="im-canvas-library-group-editor.css">
+  <link rel="stylesheet" href="im-canvas-library-image-picker.css">
+  <link rel="stylesheet" href="im-canvas-library-directory-picker.css">
+  <link rel="stylesheet" href="im-canvas-project-library.css">
+  <link rel="stylesheet" href="im-canvas-management.css">
+  <link rel="stylesheet" href="im-canvas-admin.css">
+  <link rel="stylesheet" href="im-canvas-console.css">
+  <link rel="stylesheet" href="im-canvas-admin-usage.css">
+  <link rel="stylesheet" href="im-canvas-admin-operations.css">
+  <link rel="stylesheet" href="im-canvas-admin-recovery.css">
+  <link rel="stylesheet" href="im-canvas-prompt-library.css">
+  <link rel="stylesheet" href="im-canvas-prompt-detail.css">
+  <link rel="stylesheet" href="im-canvas-account-menu.css">
+  <link rel="stylesheet" href="im-canvas-account-panels.css">
+  <link rel="stylesheet" href="im-canvas-select.css">
+  <link rel="stylesheet" href="im-canvas-creation-form.css">
+  <link rel="stylesheet" href="im-canvas-creation-studio.css">
+  <link rel="stylesheet" href="im-canvas-cover-studio.css">
+  <script defer src="im-canvas-project-files.js"></script>
+  <script defer src="im-canvas-demo-assets.js"></script>
+  <script defer src="im-canvas-project-inventory.js"></script>
+  <script defer src="im-canvas-library-image-picker.js"></script>
+  <script defer src="im-canvas-library-group-editor.js"></script>
+  <script defer src="im-canvas-library-directory-picker.js"></script>
+  <script defer src="im-canvas-library.js"></script>
+  <script defer src="im-canvas-project-library.js"></script>
+  <script defer src="im-canvas-permissions.js"></script>
+  <script defer src="im-canvas-demo-directory.js"></script>
+  <script defer src="im-canvas-access.js"></script>
+  <script defer src="im-canvas-voice-files.js"></script>
+  <script defer src="im-canvas-management.js"></script>
+  <script defer src="im-canvas-operations-data.js"></script>
+  <script defer src="im-canvas-recovery-history.js"></script>
+  <script defer src="im-canvas-recovery-store.js"></script>
+  <script defer src="im-canvas-admin-usage.js"></script>
+  <script defer src="im-canvas-admin-operations.js"></script>
+  <script defer src="im-canvas-admin-recovery.js"></script>
+  <script defer src="im-canvas-admin-overview.js"></script>
+  <script defer src="im-canvas-admin.js"></script>
+  <script defer src="im-canvas-clip-presets.js"></script>
+  <script defer src="im-canvas-prompt-catalog.js"></script>
+  <script defer src="im-canvas-prompt-save.js"></script>
+  <script defer src="im-canvas-prompt-detail.js"></script>
+  <script defer src="im-canvas-prompt-library.js"></script>
+  <script defer src="im-canvas-home-account.js"></script>
+  <script defer src="im-canvas-creation-preview.js"></script>
+  <script defer src="im-canvas-creation-form.js"></script>
+  <script defer src="im-canvas-creation-studio.js"></script>
+  <script defer src="im-canvas-cover-studio.js"></script>
+  <script defer src="im-canvas-project-edit-home.js"></script>
+  <script defer src="im-canvas.js"></script>
+  <link rel="stylesheet" href="im-canvas-asset-detail.css">
+  <script defer src="im-canvas-asset-detail.js"></script>
+  <link rel="stylesheet" href="im-canvas-overlays.css">
+  <link rel="stylesheet" href="im-canvas-project-edit-dialog.css">
+  <link rel="stylesheet" href="im-canvas-public-filter-controls.css">
+</head>
+<body>
+  <svg class="im-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="ic-canvas" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></symbol>
+      <symbol id="ic-library" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="15" rx="2.5"/><path d="M3 7v11a3 3 0 0 0 3 3h11m-9-7 3-3 3 3 2-2 4 4"/><circle cx="16.7" cy="7.7" r="1"/></symbol>
+      <symbol id="ic-people" viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.4"/><path d="M3 20v-1.5a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6V20M18.2 5.7a3.2 3.2 0 0 1 0 5.7M19.3 14a5 5 0 0 1 2.2 4.2v1.1"/></symbol>
+      <symbol id="ic-id-card" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><circle cx="8.5" cy="10" r="2"/><path d="M5.4 16a3.2 3.2 0 0 1 6.2 0M15 9.5h3M15 13.5h3"/></symbol>
+      <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/><path d="M16 6h4v4"/></symbol>
+      <symbol id="ic-shield" viewBox="0 0 24 24"><path d="m12 2.8 8 3.4v5.4c0 4.4-3 7.7-8 10-5-2.3-8-5.6-8-10V6.2z"/><path d="m8.7 11.8 2.2 2.3 4.7-4.8"/></symbol>
+      <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3 7V6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 9h18"/></symbol>
+      <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h5m5 0h6M4 17h9m5 0h2"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+      <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.4"/></symbol>
+      <symbol id="ic-list" viewBox="0 0 24 24"><path d="M8.5 6h12m-12 6h12m-12 6h12M3.5 6H4m-.5 6H4m-.5 6H4"/></symbol>
+      <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.3"/><path d="m15.3 15.3 5 5"/></symbol>
+      <symbol id="ic-more" viewBox="0 0 24 24"><path d="M5 12h.1m6.8 0h.1m6.8 0h.1" stroke-width="3.8"/></symbol>
+      <symbol id="ic-pencil" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8l-4-4zM14.5 5.5l4 4"/></symbol>
+      <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M3.5 6.5h17M9 6V4h6v2M6 7l1 13h10l1-13M10 10v7m4-7v7"/></symbol>
+      <symbol id="ic-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7v5l3.5 2"/></symbol>
+      <symbol id="ic-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="8.5" r="1.3"/><path d="m3 17 5-4 3 2 5-6 5 6"/></symbol>
+      <symbol id="ic-video" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+      <symbol id="ic-covers" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="14" rx="2.5"/><path d="M3 7v12a2 2 0 0 0 2 2h12M11 7h6m-6 4h3"/></symbol>
+      <symbol id="ic-prompts" viewBox="0 0 24 24"><path d="M4 3.5h13a2 2 0 0 1 2 2v15H6a3 3 0 0 1-3-3v-12a2 2 0 0 1 1-2Z"/><path d="M3 17.5a2.5 2.5 0 0 1 2.5-2.5H19M7.5 7.5h7m-7 3.5h4"/></symbol>
+      <symbol id="ic-swatches" viewBox="0 0 24 24"><rect x="3.5" y="4" width="6" height="16" rx="2"/><path d="m10 11 6-6 4 4-10.5 10.5M13.5 14H21v6H8"/><path d="M6.5 16h.1"/></symbol>
+      <symbol id="ic-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+      <symbol id="ic-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/></symbol>
+      <symbol id="ic-bars" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4m5 4V6m5 10V9"/></symbol>
+      <symbol id="ic-megaphone" viewBox="0 0 24 24"><path d="m3 10 5-.5 12-5v15l-12-5-5-.5zM8 14.5 9 20h3l-1-4.5"/></symbol>
+      <symbol id="ic-feedback" viewBox="0 0 24 24"><path d="M21 11.5a8.6 8.6 0 0 1-9 8.5c-1.4 0-2.8-.3-4-.8L3 21l1.4-4.7A8.5 8.5 0 0 1 3 11.5a9 9 0 0 1 18 0Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.5"/></symbol>
+      <symbol id="ic-restore" viewBox="0 0 24 24"><path d="M3 5v5h5M3.5 10a8.5 8.5 0 1 1 .6 6M12 7v5l3 2"/></symbol>
+      <symbol id="ic-exit-canvas" viewBox="0 0 24 24"><rect x="3" y="5" width="17" height="15" rx="2.5"/><path d="M3 10h8m3-7h7v7m0-7-8 8"/></symbol>
+      <symbol id="ic-key" viewBox="0 0 24 24"><path d="M13.4 14.2a5.7 5.7 0 1 0-3.6-3.6L3 17.5V21h3.5l1.6-1.6V17h2.5z"/><circle cx="16" cy="8" r="1"/></symbol>
+      <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20.4 8A8.5 8.5 0 1 0 21 14M21 3v6h-6"/></symbol>
+      <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="m13.5 2-10 12h7l-1 8 11-13h-7z"/></symbol>
+      <symbol id="ic-activity" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
+      <symbol id="ic-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+      <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.6"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="im-shell">
+    <button class="im-scrim" id="im-scrim" type="button" aria-label="关闭导航" hidden></button>
+    <aside class="im-sidebar" id="im-sidebar" aria-label="功能导航">
+      <div class="im-sidebar-head">
+        <a class="im-brand" href="#projects" aria-label="IM 画布">
+          <span class="im-mark" aria-hidden="true"><i></i><b></b></span><span>IM 画布</span>
+        </a>
+        <button type="button" class="im-icon-btn im-sidebar-toggle" aria-controls="im-sidebar" aria-expanded="true" aria-label="收起侧边栏" title="收起侧边栏">
+          <img class="im-nav-icon im-toggle-arrow" src="assets/workspace/38ac4.svg" alt="">
+        </button>
+      </div>
+      <nav class="im-nav" id="im-workspace-nav" aria-label="工作空间">
+        <button type="button" class="im-side-create" id="im-workspace-create" data-create><img class="im-nav-icon" src="assets/workspace/66cea.svg" alt=""><span>新建画布</span></button>
+        <div class="im-nav-group" role="group" aria-labelledby="im-canvas-heading">
+          <p class="im-nav-label" id="im-canvas-heading">我的</p>
+          <a href="#projects" data-route="projects"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g><path d="M4.5 3H13.5C14.7426 3 15.75 4.00736 15.75 5.25V12.75C15.75 13.9926 14.7426 15 13.5 15H4.5C3.25736 15 2.25 13.9926 2.25 12.75V5.25C2.25 4.00736 3.25736 3 4.5 3Z" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.25 7.5H15.75M6.75 7.5V15" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>我的画布</span></a>
+          <a href="#project-library" data-route="project-library"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g><path d="M2.25 5.25V4.5C2.25 4.10218 2.40804 3.72064 2.68934 3.43934C2.97064 3.15804 3.35218 3 3.75 3H6.75L8.25 5.25H14.25C14.6478 5.25 15.0294 5.40804 15.3107 5.68934C15.592 5.97064 15.75 6.35218 15.75 6.75V13.5C15.75 13.8978 15.592 14.2794 15.3107 14.5607C15.0294 14.842 14.6478 15 14.25 15H3.75C3.35218 15 2.97064 14.842 2.68934 14.5607C2.40804 14.2794 2.25 13.8978 2.25 13.5V5.25Z" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.25 6.75H15.75" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>画布素材</span></a>
+        </div>
+        <div class="im-nav-group" role="group" aria-labelledby="im-creation-heading">
+          <p class="im-nav-label" id="im-creation-heading">创作</p>
+          <a href="#image-creation" data-route="image-creation" title="图片创作"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g><path d="M4.5 2.25H13.5C14.7426 2.25 15.75 3.25736 15.75 4.5V13.5C15.75 14.7426 14.7426 15.75 13.5 15.75H4.5C3.25736 15.75 2.25 14.7426 2.25 13.5V4.5C2.25 3.25736 3.25736 2.25 4.5 2.25Z" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.725 6.375C7.725 6.91348 7.28848 7.35 6.75 7.35C6.21152 7.35 5.775 6.91348 5.775 6.375C5.775 5.83652 6.21152 5.4 6.75 5.4C7.28848 5.4 7.725 5.83652 7.725 6.375Z" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.25 12.75L6 9.75L8.25 11.25L12 6.75L15.75 11.25" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>图片创作</span></a>
+          <a href="#video-creation" data-route="video-creation" title="视频创作"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g><path d="M4.5 3.75H9.75C10.9926 3.75 12 4.75736 12 6V12C12 13.2426 10.9926 14.25 9.75 14.25H4.5C3.25736 14.25 2.25 13.2426 2.25 12V6C2.25 4.75736 3.25736 3.75 4.5 3.75Z" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5L15.75 5.25V12.75L12 10.5" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>视频创作</span></a>
+          <a href="#batch-covers" data-route="batch-covers" title="封面批量"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g clip-path="url(#clip0_0_252)"><path d="M9.6225 1.635C9.42708 1.54586 9.21479 1.49973 9 1.49973C8.78521 1.49973 8.57292 1.54586 8.3775 1.635L1.95 4.56C1.81691 4.61868 1.70376 4.7148 1.62432 4.83664C1.54488 4.95849 1.50259 5.1008 1.50259 5.24625C1.50259 5.3917 1.54488 5.53401 1.62432 5.65586C1.70376 5.7777 1.81691 5.87382 1.95 5.9325L8.385 8.865C8.58042 8.95414 8.79271 9.00027 9.0075 9.00027C9.22229 9.00027 9.43458 8.95414 9.63 8.865L16.065 5.94C16.1981 5.88132 16.3112 5.7852 16.3907 5.66336C16.4701 5.54151 16.5124 5.3992 16.5124 5.25375C16.5124 5.1083 16.4701 4.96599 16.3907 4.84414C16.3112 4.7223 16.1981 4.62618 16.065 4.5675L9.6225 1.635Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 9C1.49965 9.14345 1.54044 9.28399 1.61754 9.40496C1.69464 9.52593 1.80481 9.62225 1.935 9.6825L8.385 12.615C8.5794 12.703 8.79035 12.7486 9.00375 12.7486C9.21715 12.7486 9.4281 12.703 9.6225 12.615L16.0575 9.69C16.1903 9.63033 16.3028 9.53332 16.3814 9.4108C16.4599 9.28828 16.5011 9.14555 16.5 9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 12.75C1.49965 12.8935 1.54044 13.034 1.61754 13.155C1.69464 13.2759 1.80481 13.3723 1.935 13.4325L8.385 16.365C8.5794 16.453 8.79035 16.4986 9.00375 16.4986C9.21715 16.4986 9.4281 16.453 9.6225 16.365L16.0575 13.44C16.1903 13.3803 16.3028 13.2833 16.3814 13.1608C16.4599 13.0383 16.5011 12.8955 16.5 12.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g><defs><clipPath id="clip0_0_252"><rect width="18" height="18" fill="white"/></clipPath></defs></svg><span>封面批量</span></a>
+        </div>
+        <div class="im-nav-group" role="group" aria-labelledby="im-public-heading">
+          <p class="im-nav-label" id="im-public-heading">公共</p>
+          <a href="#library" data-route="library"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g><path d="M12 4.5L15 15" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 4.5V15" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 6V15" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3V15" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>公共素材</span></a>
+          <a href="#prompt-library" data-route="prompt-library"><svg class="im-icon im-nav-icon" aria-hidden="true" viewBox="0 0 18 18"><g><path d="M9 5.25021V15.7502" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.24979 13.5C2.05088 13.5 1.86011 13.421 1.71946 13.2803C1.57881 13.1397 1.49979 12.9489 1.49979 12.75V3C1.49979 2.80109 1.57881 2.61032 1.71946 2.46967C1.86011 2.32902 2.05088 2.25 2.24979 2.25H5.99979C6.79544 2.25 7.5585 2.56607 8.12111 3.12868C8.68372 3.69129 8.99979 4.45435 8.99979 5.25C8.99979 4.45435 9.31586 3.69129 9.87847 3.12868C10.4411 2.56607 11.2041 2.25 11.9998 2.25H15.7498C15.9487 2.25 16.1395 2.32902 16.2801 2.46967C16.4208 2.61032 16.4998 2.80109 16.4998 3V12.75C16.4998 12.9489 16.4208 13.1397 16.2801 13.2803C16.1395 13.421 15.9487 13.5 15.7498 13.5H11.2498C10.6531 13.5 10.0808 13.7371 9.6588 14.159C9.23684 14.581 8.99979 15.1533 8.99979 15.75C8.99979 15.1533 8.76274 14.581 8.34078 14.159C7.91882 13.7371 7.34653 13.5 6.74979 13.5H2.24979Z" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>提示词库</span></a>
+        </div>
+      </nav>
+      <nav class="im-admin-nav" id="im-admin-nav" aria-label="IM 画布后台" hidden>
+        <div class="im-admin-group" role="group" aria-label="数据分析">
+          <p class="im-nav-label" aria-hidden="true">数据分析</p>
+          <a href="#overview" data-route="overview" aria-label="总览" title="总览"><svg class="im-icon" aria-hidden="true"><use href="#ic-overview"/></svg><span>总览</span></a>
+          <a href="#usage" data-route="usage" aria-label="用量分析" title="用量分析"><svg class="im-icon" aria-hidden="true"><use href="#ic-bars"/></svg><span>用量分析</span></a>
+        </div>
+        <div class="im-admin-group" role="group" aria-label="运营管理">
+          <p class="im-nav-label" aria-hidden="true">运营管理</p>
+          <a href="#announcements" data-route="announcements" aria-label="发布公告" title="发布公告"><svg class="im-icon" aria-hidden="true"><use href="#ic-megaphone"/></svg><span>发布公告</span></a>
+          <a href="#feedback" data-route="feedback" aria-label="用户反馈" title="用户反馈"><svg class="im-icon" aria-hidden="true"><use href="#ic-feedback"/></svg><span>用户反馈</span></a>
+          <a href="#fallback" data-route="fallback" aria-label="画布兜底" title="画布兜底"><svg class="im-icon" aria-hidden="true"><use href="#ic-shield"/></svg><span>画布兜底</span></a>
+          <a href="#recovery" data-route="recovery" aria-label="画布恢复" title="画布恢复"><svg class="im-icon" aria-hidden="true"><use href="#ic-restore"/></svg><span>画布恢复</span></a>
+        </div>
+        <div class="im-admin-group" role="group" aria-label="系统管理">
+          <p class="im-nav-label" aria-hidden="true">系统管理</p>
+          <a href="#accounts" data-route="accounts" aria-label="账号管理" title="账号管理"><svg class="im-icon" aria-hidden="true"><use href="#ic-people"/></svg><span>账号管理</span></a>
+          <a href="#roles" data-route="roles" aria-label="权限管理" title="权限管理"><svg class="im-icon" aria-hidden="true"><use href="#ic-key"/></svg><span>权限管理</span></a>
+          <a href="#audit" data-route="audit" aria-label="管理记录" title="管理记录"><svg class="im-icon" aria-hidden="true"><use href="#ic-restore"/></svg><span>管理记录</span></a>
+        </div>
+      </nav>
+      <div class="im-sidebar-footer">
+        <div id="im-home-account" hidden></div>
+      </div>
+    </aside>
+
+    <div class="im-main">
+      <button id="im-mobile-menu" class="im-icon-btn" type="button" aria-label="打开导航" aria-controls="im-sidebar" aria-expanded="false"><img class="im-nav-icon im-toggle-arrow" src="assets/workspace/38ac4.svg" alt=""></button>
+      <header id="im-admin-topbar" class="im-admin-topbar" hidden>
+        <div class="im-admin-breadcrumb"><h1></h1></div>
+      </header>
+      <main class="im-content" id="im-content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <template id="im-projects-template">
+    <h1 class="im-projects-title" id="im-title">我的画布</h1>
+    <section class="im-hero" aria-labelledby="im-hero-heading">
+      <div class="im-hero-copy">
+        <h2 id="im-hero-heading">开始新的创作</h2>
+        <p>整理素材、编排分镜，把创意放进画布。</p>
+        <button type="button" class="im-primary" data-create><img src="assets/workspace/20520.svg" alt="">新建画布</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="im-project-heading" class="im-projects">
+      <div class="im-toolbar">
+        <div class="im-section-title"><h2 id="im-project-heading">最近编辑</h2><span class="im-count" id="im-count">0</span></div>
+        <div class="im-project-tools">
+          <label class="im-project-search"><img class="im-nav-icon" src="assets/workspace/c8274.svg" alt=""><input id="im-search" type="search" placeholder="搜索画布名称" aria-label="画布名称" autocomplete="off"></label>
+          <div class="im-views" role="group" aria-label="项目视图">
+            <button type="button" class="im-icon-btn" data-view="grid" title="网格视图" aria-label="网格视图"><img class="im-nav-icon" src="assets/workspace/0e0a1.svg" alt=""></button>
+            <button type="button" class="im-icon-btn" data-view="list" title="列表视图" aria-label="列表视图"><img class="im-nav-icon" src="assets/workspace/3afdc.svg" alt=""></button>
+          </div>
+        </div>
+      </div>
+      <div id="im-project-grid" class="im-project-grid"></div>
+    </section>
+  </template>
+
+  <dialog id="im-project-dialog" class="im-dialog" aria-labelledby="im-dialog-title">
+    <form id="im-project-form">
+      <div class="im-dialog-heading canvas-project-edit-heading"><h2 id="im-dialog-title">新建画布</h2><button type="button" class="canvas-project-edit-close" data-dismiss aria-label="关闭弹窗"><img src="assets/project-editor/close.svg" alt=""></button></div>
+      <div class="im-dialog-body canvas-project-edit-fields">
+        <div class="canvas-project-edit-field">
+          <label id="im-name-label" class="canvas-project-edit-label" for="im-project-name">画布名称 <span aria-hidden="true">*</span></label>
+          <input id="im-project-name" class="canvas-project-edit-name" type="text" autocomplete="off" maxlength="80" placeholder="请填写" aria-describedby="im-form-error">
+        </div>
+        <fieldset class="canvas-project-edit-type" id="im-character-type" aria-describedby="im-character-help im-form-error" aria-required="true" hidden>
+          <legend>人物类型 <span aria-hidden="true">*</span></legend>
+          <div class="canvas-project-edit-options">
+            <label><input type="radio" name="characterType" value="real">真人（AI 写实人物）</label>
+            <label><input type="radio" name="characterType" value="non-real">非真人（动漫 / 插画等）</label>
+          </div>
+          <p id="im-character-help">所选渠道要求参考图认证时，真人与非真人项目都会自动认证全部引用图片</p>
+        </fieldset>
+        <p id="im-delete-note" hidden></p>
+        <p id="im-form-error" class="canvas-project-edit-error" role="alert" hidden></p>
+      </div>
+      <div class="im-dialog-footer canvas-project-edit-footer"><button type="button" class="im-neutral canvas-project-action" data-dismiss>取消</button><button type="submit" class="im-primary canvas-project-action primary" id="im-dialog-submit">保存</button></div>
+    </form>
+  </dialog>
+  <div class="im-toast" id="im-toast" role="status" hidden></div>
+</body>
+</html>

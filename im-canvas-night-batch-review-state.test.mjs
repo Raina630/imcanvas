@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { batchReviewIssue, canOpenBatchStage, invalidateBatchReview } from './im-canvas-night-batch-review-state.js';
+import { generateNightBatchAsset } from './im-canvas-night-batch-plan.js';
+
+const plan = () => ({shots:[{id:'s',description:'驾驶者走向 LS8。',duration:3,prompt:'驾驶者走向 LS8。'}],assets:[{id:'driver',kind:'character',name:'驾驶者',src:''}]});
+test('review stages require explicit confirmation as well as complete content', () => {
+  let script = plan();
+  assert.equal(canOpenBatchStage(script,0),true);
+  assert.equal(canOpenBatchStage(script,1),false);
+  assert.equal(canOpenBatchStage(script,2),false);
+  script.shotsConfirmed=true;
+  assert.equal(canOpenBatchStage(script,1),true);
+  assert.equal(canOpenBatchStage(script,2),false);
+  assert.equal(batchReviewIssue(script,1).stage,1);
+  script.assets[0].src='reference.jpg';
+  assert.equal(canOpenBatchStage(script,2),false);
+  script.assetsConfirmed=true;
+  assert.equal(canOpenBatchStage(script,2),true);
+  script.shots[0].duration=0;
+  assert.equal(canOpenBatchStage(script,1),false);
+  assert.equal(batchReviewIssue(script).stage,0);
+});
+test('editing earlier content invalidates downstream approvals', () => {
+  const original={...plan(),shotsConfirmed:true,assetsConfirmed:true,reviewed:true};
+  const prompt=invalidateBatchReview(original,2);
+  assert.equal(prompt.reviewed,false);
+  assert.equal(prompt.assetsConfirmed,true);
+  const assets=invalidateBatchReview(original,1);
+  assert.equal(assets.assetsConfirmed,false);
+  assert.equal(assets.shotsConfirmed,true);
+  const shots=invalidateBatchReview(original,0);
+  assert.equal(shots.shotsConfirmed,false);
+  assert.equal(shots.assetsConfirmed,false);
+});
+test('local image preview takes one second and can be aborted on drawer close', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const asset=plan().assets[0];
+  let result;
+  const preview=generateNightBatchAsset(asset,'写实').then(image => { result=image; });
+  t.mock.timers.tick(999);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(result,undefined);
+  t.mock.timers.tick(1);
+  await preview;
+  assert.equal(result.source,'generated');
+  assert.match(result.src,/沉稳绅士/u);
+  const controller=new AbortController();
+  const pending=generateNightBatchAsset(asset,'',controller.signal);
+  controller.abort();
+  await assert.rejects(pending,{name:'AbortError'});
+});
+test('final prompt confirmation waits for both storyboard and motion prompts',()=>{
+ const script=plan();script.assets[0].src='reference.jpg';
+ script.shots[0].prompt='';
+ assert.equal(batchReviewIssue(script,2).stage,2);
+ script.shots[0].prompt='已生成分镜提示词';
+ assert.equal(batchReviewIssue(script,2).stage,2);
+ script.shots[0].motionPrompt='已生成视频运动提示词';
+ assert.equal(batchReviewIssue(script,2),null);
+});
