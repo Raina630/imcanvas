@@ -19,7 +19,7 @@
   font-size: 13px;
 }
 @media (min-width: 1081px) {
-  .im-creation-studio { height: calc(100dvh - 2px); border-radius: 0 13px 13px 0; overflow: hidden; }
+  .im-creation-studio { height: calc(100dvh - 2px); overflow: hidden; }
 }
 .im-creation-studio .im-primary:not(.danger) { border-color: transparent; box-shadow: none; }
 .im-creation-studio .im-primary:not(.danger):enabled:not(:hover) { background: var(--im-primary-fill); }

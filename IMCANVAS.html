@@ -240,9 +240,8 @@ button:disabled { cursor: not-allowed; opacity: .52; }
 .im-shell .im-sidebar-footer { padding-top:10px; }
 :root:not([data-theme="dark"]) .im-shell { --im-nav-accent:#5137b7; }
 @media (min-width:1081px) {
-  .im-shell { border:1px solid var(--im-line); border-radius:14px; }
-  .im-shell .im-sidebar { height:calc(100dvh - 2px); border-radius:13px 0 0 13px; }
-  .im-shell .im-main { border-radius:0 13px 13px 0; }
+  .im-shell { border:1px solid var(--im-line); }
+  .im-shell .im-sidebar { height:calc(100dvh - 2px); }
   .im-shell:not(.sidebar-collapsed) :is(.im-sidebar-head,.im-nav) { margin-inline:1px -2px; }
   .im-content:has(.im-projects) { padding:47px 30px 48px 32px; }
 }
@@ -3749,7 +3748,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
   font-size: 13px;
 }
 @media (min-width: 1081px) {
-  .im-creation-studio { height: calc(100dvh - 2px); border-radius: 0 13px 13px 0; overflow: hidden; }
+  .im-creation-studio { height: calc(100dvh - 2px); overflow: hidden; }
 }
 .im-creation-studio .im-primary:not(.danger) { border-color: transparent; box-shadow: none; }
 .im-creation-studio .im-primary:not(.danger):enabled:not(:hover) { background: var(--im-primary-fill); }
