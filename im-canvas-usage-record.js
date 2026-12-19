@@ -34,15 +34,17 @@ export async function runCreationPreview(generate, input, notify) {
   if (!session?.authenticated || !session.profile?.id) throw Error('请先登录后生成预览。');
   const id = newPreviewId(), start = Date.now(), media = kind === 'image' ? '图片' : '视频';
   let succeeded = false;
+  let quantity = 1;
   try {
     const output = await generate(input);
     succeeded = Boolean(output?.src || output?.blob);
+    if (kind === 'image') quantity = output?.items?.length || 1;
     return output;
   } finally {
     const current = window.IMAccess.session;
     if (current.mode === session.mode && current.profile?.id === session.profile.id) {
       const record = { id, userId: session.profile.id, time: start, source: '创作预览', kind: media,
-        model: draft.model, result: succeeded ? '成功' : '失败', quantity: 1,
+        model: draft.model, result: succeeded ? '成功' : '失败', quantity,
         duration: kind === 'video' ? Number(draft.duration) || 0 : 0,
         elapsed: (Date.now()-start)/1000, cost: 0, refund: 0, request: { node: media + '创作', prompt: draft.prompt || '', project: '' } };
       try { await saveCompletedPreview(record,current); }

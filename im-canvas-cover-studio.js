@@ -29,7 +29,8 @@
     return {
       images: [], page: 1, prefix: 'EP', start: 1, count: 1, pad: 2, numbering: true,
       title: '', titleSize: 5, titleColor: '#ffffff', titleX: 50, titleY: 88,
-      font: 'narrow', size: 11, spacing: 0, x: 50, y: 72, preset: '素白', format: 'png',
+      font: 'narrow', size: 11, spacing: 0, preset: '素白', format: 'png',
+      anchor: 0, margin: 6, offsetX: 0, offsetY: 0,
       ...effects, ...styles['素白'],
     };
   }
@@ -38,33 +39,69 @@
     return state.prefix + String(state.start + page - 1).padStart(state.pad, '0');
   }
 
-  function drawText(ctx, text, color, size, x, y, state, styled) {
+  function placeNumber(ctx, state, runs, width, size, scale) {
+    // Anchor the visible glyphs, including their spacing, outline and optional backing.
+    const stroke = !state.stroke ? 0 : size * (state.doubleStroke ? .075 : .035);
+    const blur = size * (state.glow ? .22 : state.shadow ? .09 : 0);
+    const shadowY = state.shadow ? size * .06 : 0;
+    const bleed = stroke + blur * 1.5;
+    let left = Math.min(...runs.map(run => run.x - run.metrics.actualBoundingBoxLeft)) - bleed;
+    let right = Math.max(...runs.map(run => run.x + run.metrics.actualBoundingBoxRight)) + bleed;
+    let top = -Math.max(...runs.map(run => run.metrics.actualBoundingBoxAscent)) - bleed + shadowY;
+    let bottom = Math.max(...runs.map(run => run.metrics.actualBoundingBoxDescent)) + bleed + shadowY;
+    if (state.plate) {
+      left = Math.min(left, -size * .34);
+      right = Math.max(right, width + size * .34);
+      top = Math.min(top, -size * .94);
+      bottom = Math.max(bottom, size * .28);
+    }
+    const { width: w, height: h } = ctx.canvas;
+    const margin = state.margin / 100;
+    const fit = Math.min(1, w * (1 - margin * 2) / (right - left), h * (1 - margin * 2) / (bottom - top));
+    function position(length, start, end, side, offset) {
+      const available = length - (end - start) * fit;
+      const inset = length * margin;
+      const edge = side === 0 ? inset : side === 1 ? available / 2 : available - inset;
+      return Math.max(0, Math.min(available, edge + offset * scale)) - start * fit;
+    }
+    ctx.translate(position(w, left, right, state.anchor % 3, state.offsetX),
+      position(h, top, bottom, Math.floor(state.anchor / 3), state.offsetY));
+    ctx.scale(fit, fit);
+    // Canvas shadow dimensions are independent of the current transform.
+    if (blur) {
+      ctx.shadowColor = state.glow ? state.color : '#000b';
+      ctx.shadowBlur = blur * fit;
+      ctx.shadowOffsetY = shadowY * fit;
+    }
+  }
+
+  function drawText(ctx, text, color, size, state, styled, scale) {
     if (!text || size <= 0) return;
     ctx.save();
     const font = fonts[state.font];
     ctx.font = font.weight + ' ' + size + 'px ' + font.family;
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
     const spacing = styled ? size * state.spacing / 100 : 0;
-    const letters = Array.from(text);
-    const widths = spacing ? letters.map(letter => ctx.measureText(letter).width) : [];
-    const width = spacing ? widths.reduce((sum, part) => sum + part, 0) + spacing * (letters.length - 1) : ctx.measureText(text).width;
-    const left = x - width / 2;
-    const paint = method => {
-      if (!spacing) { ctx[method](text, left, y); return; }
-      let pen = left;
-      letters.forEach((letter, index) => { ctx[method](letter, pen, y); pen += widths[index] + spacing; });
-    };
+    let width = 0;
+    const runs = (spacing ? Array.from(text) : [text]).map((part, index) => {
+      const metrics = ctx.measureText(part);
+      const x = width + (index ? spacing : 0);
+      width = x + metrics.width;
+      return { part, metrics, x };
+    });
+    if (styled) placeNumber(ctx, state, runs, width, size, scale);
+    else ctx.translate(ctx.canvas.width * state.titleX / 100 - width / 2, ctx.canvas.height * state.titleY / 100);
+    const paint = method => runs.forEach(run => ctx[method](run.part, run.x, 0));
     if (styled && state.plate) {
+      ctx.save();
+      ctx.shadowColor = 'transparent';
       ctx.fillStyle = '#111111cc';
       ctx.beginPath();
-      ctx.roundRect(left - size * .34, y - size * .94, width + size * .68, size * 1.22, size * .5);
+      ctx.roundRect(-size * .34, -size * .94, width + size * .68, size * 1.22, size * .5);
       ctx.fill();
-    }
-    if (styled && (state.shadow || state.glow)) {
-      ctx.shadowColor = state.glow ? color : '#000b';
-      ctx.shadowBlur = size * (state.glow ? .22 : .09);
-      ctx.shadowOffsetY = state.shadow ? size * .06 : 0;
+      ctx.restore();
     }
     if (styled && state.stroke) {
       if (state.doubleStroke) {
@@ -77,7 +114,7 @@
       paint('strokeText');
     }
     if (styled && state.gradient) {
-      const fill = ctx.createLinearGradient(0, y - size, 0, y);
+      const fill = ctx.createLinearGradient(0, -size, 0, 0);
       fill.addColorStop(0, '#fff9da');
       fill.addColorStop(.45, color);
       fill.addColorStop(1, '#a15f23');
@@ -98,8 +135,8 @@
     if (state.format === 'jpg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
     ctx.drawImage(background, 0, 0, w, h);
     const unit = Math.min(w, h) / 100;
-    if (state.numbering) drawText(ctx, numberLabel(state, page), state.color, state.size * unit, w * state.x / 100, h * state.y / 100, state, true);
-    drawText(ctx, state.title, state.titleColor, state.titleSize * unit, w * state.titleX / 100, h * state.titleY / 100, state, false);
+    if (state.numbering) drawText(ctx, numberLabel(state, page), state.color, state.size * unit, state, true, scale);
+    drawText(ctx, state.title, state.titleColor, state.titleSize * unit, state, false, scale);
   }
 
   const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
@@ -162,60 +199,100 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  function sectionHeading(number, label) {
-    return '<h2>' + (number ? '<span aria-hidden="true">' + number + '</span>' : '') + label + '</h2>';
-  }
+  const icon = name => '<svg class="im-icon" aria-hidden="true"><use href="#ic-' + name + '"/></svg>';
   function range(key, label, min, max, colorKey) {
     const color = colorKey ? '<input type="color" data-field="' + colorKey + '" aria-label="标题颜色">' : '';
-    return '<div class="cover-range"><label for="cover-' + key + '">' + label + '</label><input type="range" id="cover-' + key + '" data-field="' + key + '" min="' + min + '" max="' + max + '"><output for="cover-' + key + '" data-readout="' + key + '"></output>' + color + '</div>';
+    return '<div class="cover-range"><label for="cover-' + key + '">' + label + '</label><input type="range" class="icf-range" id="cover-' + key + '" data-field="' + key + '" min="' + min + '" max="' + max + '"><output for="cover-' + key + '" data-readout="' + key + '"></output>' + color + '</div>';
   }
   const option = ([key, item]) => '<option value="' + key + '">' + item.label + '</option>';
-  const sliderUnit = { spacing: '%', size: '%', titleSize: '%', x: '%', y: '%', titleX: '%', titleY: '%' };
+  const sliderUnit = { spacing: '%', size: '%', titleSize: '%', margin: '%', offsetX: '', offsetY: '', titleX: '%', titleY: '%' };
+  const anchors = ['左上', '上中', '右上', '左中', '居中', '右中', '左下', '下中', '右下'];
   function markup() {
     return `
-      <header class="cover-intro"><h1>封面批量</h1><p>上传背景 <span>→</span> 排版与编号 <span>→</span> 预览导出</p></header>
-      <div class="cover-mobile-tools" role="group" aria-label="切换工作区"><button data-panel="edit" aria-pressed="true">排版设置</button><button data-panel="preview" aria-pressed="false">预览与导出</button></div>
-      <div class="cover-layout">
-        <div class="cover-settings">
-          <section>${sectionHeading(1, '背景图')}
-            <button type="button" class="cover-upload" data-action="upload"><strong>点击或拖入背景图</strong><span>可一次选多张 · 支持 JPG / PNG / WEBP</span></button>
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-input="files" aria-label="选择背景图">
-            <div class="cover-backgrounds" data-ui="backgrounds" hidden></div>
-            <p data-ui="image-note"></p><p>切换工作台后保留本次素材，刷新或关闭页面会清空。</p>
-          </section>
-          <section>${sectionHeading(2, 'EP 编号')}
-            <label class="cover-switch"><input type="checkbox" data-field="numbering" role="switch"><span aria-hidden="true"></span>叠加集号</label>
-            <p>仅转换图片格式时可关闭集号。透明 PNG / WebP 可作底图。</p>
-            <div class="cover-pair">
-              <label>前缀<input data-field="prefix" type="text" maxlength="40"></label><label>起始<input data-field="start" type="number" min="0" max="99999999"></label>
-              <label>数量<input data-field="count" type="number" min="1" max="65535"></label><label>补零<select data-field="pad">${[0,1,2,3,4].map(n => '<option>' + n + '</option>').join('')}</select></label>
-            </div><p data-ui="number-note"></p>
-          </section>
-          <section>${sectionHeading('', '可选标题')}
-            <input type="text" data-field="title" aria-label="可选标题" placeholder="输入剧名或封面标题（选填）">
-            ${range('titleSize', '字号', 1, 20, 'titleColor')}${range('titleX', '中心 X', 0, 100)}${range('titleY', '基线 Y', 0, 100)}
-            <p>标题居中，沿用所选字体。位置按图片宽高百分比计算。</p>
-          </section>
-          <section>${sectionHeading(3, '文字样式')}
-            <div class="cover-presets" role="group" aria-label="集号文字样式">${Object.keys(styles).map(label => '<button data-preset="' + label + '">' + label + '</button>').join('')}</div>
-            <label class="cover-field">字体<select data-field="font">${Object.entries(fonts).map(option).join('')}</select></label>
-            ${range('size', '字号', 2, 38)}
-            <div class="cover-ink"><label>字色<input type="color" data-field="color"></label>${range('spacing', '字距', -5, 30)}</div>
-            <details class="cover-effects"><summary>文字效果 · 渐变 / 描边 / 阴影 / 辉光 / 底板</summary><div>
-              ${Object.entries({gradient:'渐变',stroke:'描边',shadow:'阴影',glow:'辉光',plate:'底板'}).map(([key,label]) => '<label><input type="checkbox" data-field="' + key + '">' + label + '</label>').join('')}
-            </div></details>
-          </section>
-          <section>${sectionHeading(4, '位置')}${range('x', '中心 X', 0, 100)}${range('y', '基线 Y', 0, 100)}</section>
-        </div>
-        <section class="cover-preview" aria-label="预览与导出">
-          <div class="cover-preview-head"><h2>预览与导出</h2><label>格式<select data-field="format">${Object.entries(formats).map(option).join('')}</select></label></div>
-          <div class="cover-export"><button data-action="single"></button><button data-action="zip">全部打包 ZIP</button></div>
-          <p class="cover-export-note" data-ui="format-note"></p><div data-ui="progress" class="cover-progress" role="status" hidden></div>
-          <div class="cover-stage"><div class="cover-empty" data-ui="empty"><svg class="im-icon" aria-hidden="true"><use href="#ic-image"/></svg><strong>上传背景图后这里显示封面预览</strong><span>左侧上传 → 调样式与位置 → 导出</span></div><canvas hidden aria-label="当前封面预览" data-ui="canvas"></canvas></div>
-          <div class="cover-pages"><label>第<input type="number" min="1" data-field="page" aria-label="预览页码">张</label><button data-action="overview">批量总览</button></div>
+      <div class="im-creation-form-host cover-settings icf-panel">
+        <section class="icf-section">
+          <p class="icf-note cover-intro">上传背景 → 排版与编号 → 预览导出</p>
+          <h2 class="icf-heading"><span aria-hidden="true">1</span>背景图</h2>
+          <button type="button" class="icf-add cover-upload" data-action="upload">
+            <strong>${icon('image')}<span>点击或拖入背景图</span></strong><small>可一次选多张 · 支持 JPG / PNG / WEBP</small>
+          </button>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-input="files" aria-label="选择背景图">
+          <div class="cover-backgrounds" data-ui="backgrounds" hidden></div>
+          <p class="icf-note" data-ui="image-note"></p>
+          <p class="icf-note">切换工作台后保留本次素材，刷新或关闭页面会清空。</p>
+        </section>
+        <section class="icf-section">
+          <div class="icf-heading"><h2><span aria-hidden="true">2</span>EP 编号</h2>
+            <label class="canvas-pref-switch-row cover-switch">叠加集号<input type="checkbox" data-field="numbering" role="switch"></label>
+          </div>
+          <div class="cover-pair">
+            <label>前缀<input data-field="prefix" type="text" maxlength="40"></label><label>起始<input data-field="start" type="number" min="0" max="99999999"></label>
+            <label>数量<input data-field="count" type="number" min="1" max="65535"></label><label>补零<select class="canvas-select-trigger" data-field="pad">${[0,1,2,3,4].map(n => '<option>' + n + '</option>').join('')}</select></label>
+          </div>
+          <p class="icf-note cover-number-note" data-ui="number-note"></p>
+          <p class="icf-note">仅转换图片格式时可关闭集号。透明 PNG / WebP 可作底图。</p>
+        </section>
+        <section class="icf-section">
+          <h2 class="icf-heading">可选标题</h2>
+          <input type="text" data-field="title" aria-label="可选标题" placeholder="输入剧名或封面标题（选填）">
+          ${range('titleSize', '字号', 1, 20, 'titleColor')}${range('titleX', '中心 X', 0, 100)}${range('titleY', '基线 Y', 0, 100)}
+          <p class="icf-note">标题居中，沿用所选字体。位置按图片宽高百分比计算。</p>
+        </section>
+        <section class="icf-section">
+          <h2 class="icf-heading"><span aria-hidden="true">3</span>文字样式</h2>
+          <div class="cover-presets" role="group" aria-label="集号文字样式">${Object.keys(styles).map(label => '<button class="icf-option" data-preset="' + label + '"><i aria-hidden="true" style="background:' + styles[label].color + '"></i>' + label + '</button>').join('')}</div>
+          <label class="cover-field">字体<select class="canvas-select-trigger" data-field="font">${Object.entries(fonts).map(option).join('')}</select></label>
+          ${range('size', '字号', 2, 38)}
+          <div class="cover-ink"><label>字色<input type="color" data-field="color"></label>${range('spacing', '字距', -5, 30)}</div>
+          <details class="cover-effects"><summary>文字效果 · 渐变 / 描边 / 阴影 / 辉光 / 底板</summary><div>
+            ${Object.entries({gradient:'渐变',stroke:'描边',shadow:'阴影',glow:'辉光',plate:'底板'}).map(([key,label]) => '<label><input type="checkbox" data-field="' + key + '">' + label + '</label>').join('')}
+          </div></details>
+        </section>
+        <section class="icf-section">
+          <h2 class="icf-heading"><span aria-hidden="true">4</span>位置</h2>
+          <div class="cover-position">
+            <div class="cover-anchors" role="radiogroup" aria-label="集号位置">
+              ${anchors.map((label, index) => '<input type="radio" name="cover-anchor" data-field="anchor" value="' + index + '" aria-label="' + label + '" title="' + label + '">').join('')}
+            </div>
+            <div>
+              ${range('margin', '边距', 0, 25)}
+              ${range('offsetX', '微调X', -100, 100)}
+              ${range('offsetY', '微调Y', -100, 100)}
+            </div>
+          </div>
         </section>
       </div>
-      <dialog class="cover-dialog" aria-labelledby="cover-overview-title"><header><h2 id="cover-overview-title">批量总览</h2><button aria-label="关闭批量总览" data-action="close">×</button></header><div class="cover-grid"></div><footer><button data-action="prev">上一组</button><span data-ui="group"></span><button data-action="next">下一组</button></footer></dialog>`;
+      <section class="creation-result cover-preview">
+        <header class="creation-result-head cover-preview-head">
+          <h2>预览与导出</h2>
+          <label>格式<select class="canvas-select-trigger" data-field="format">${Object.entries(formats).map(option).join('')}</select></label>
+        </header>
+        <div class="creation-stage cover-stage">
+          <div class="creation-blank cover-empty" data-ui="empty">
+            <span class="creation-blank-mark">${icon('layers')}</span>
+            <h3>上传背景图后这里显示封面预览</h3>
+            <p>左侧上传 → 调样式与位置 → 导出</p>
+          </div>
+          <canvas hidden aria-label="当前封面预览" data-ui="canvas"></canvas>
+          <div class="cover-pages">
+            <label>第<input type="number" min="1" data-field="page" aria-label="预览页码">张</label>
+            <button class="im-neutral" data-action="overview">${icon('grid')}批量总览</button>
+          </div>
+        </div>
+        <footer class="icf-footer cover-export">
+          <div class="cover-export-info">
+            <p class="icf-note" data-ui="format-note"></p>
+            <div data-ui="progress" class="cover-progress" role="status" hidden></div>
+          </div>
+          <button class="im-neutral" data-action="single"></button>
+          <button class="im-primary" data-action="zip">${icon('layers')}全部打包 ZIP</button>
+        </footer>
+      </section>
+      <dialog class="im-dialog cover-dialog" aria-labelledby="cover-overview-title">
+        <header class="im-dialog-heading"><h2 id="cover-overview-title">批量总览</h2><button class="im-icon-btn" aria-label="关闭批量总览" data-action="close">${icon('x')}</button></header>
+        <div class="cover-grid im-dialog-body"></div>
+        <footer class="im-dialog-footer"><button class="im-neutral" data-action="prev">上一组</button><span data-ui="group"></span><button class="im-neutral" data-action="next">下一组</button></footer>
+      </dialog>`;
   }
 
   function render(content, { toast }) {
@@ -227,12 +304,16 @@
     }
     const state = draft;
     const root = document.createElement('div');
-    root.className = 'cover-studio';
-    root.dataset.panel = 'edit';
+    root.className = 'im-creation-studio cover-studio';
     root.innerHTML = markup();
-    content.classList.add('cover-studio-content');
+    IMCreationStudio.studioHeader(root, '封面批量', 'layers', [
+      ['form', '排版设置', root.querySelector('.cover-settings')],
+      ['result', '预览与导出', root.querySelector('.cover-preview')]
+    ]);
+    content.classList.add('im-creation-content');
     content.append(root);
-    const fields = Object.fromEntries([...root.querySelectorAll('[data-field]')].map(node => [node.dataset.field, node]));
+    const controls = [...root.querySelectorAll('[data-field]')];
+    const fields = Object.fromEntries(controls.filter(node => node.type !== 'radio').map(node => [node.dataset.field, node]));
     const ui = Object.fromEntries([...root.querySelectorAll('[data-ui]')].map(node => [node.dataset.ui, node]));
     const action = name => root.querySelector('[data-action="' + name + '"]');
     const picker = root.querySelector('[data-input="files"]');
@@ -246,8 +327,10 @@
     const maxGroup = () => Math.ceil(state.count / 12) - 1;
 
     function syncFields() {
-      Object.entries(fields).forEach(([key, field]) => {
-        if (field.type === 'checkbox') field.checked = state[key];
+      controls.forEach(field => {
+        const key = field.dataset.field;
+        if (field.type === 'radio') field.checked = Number(field.value) === state[key];
+        else if (field.type === 'checkbox') field.checked = state[key];
         else field.value = state[key];
       });
     }
@@ -268,10 +351,12 @@
       action('overview').disabled = fields.page.disabled = !hasImages;
       fields.start.disabled = fields.prefix.disabled = fields.pad.disabled = !state.numbering;
       upload.disabled = reading;
-      upload.querySelector('strong').textContent = reading ? '正在读取背景图…' : '点击或拖入背景图';
+      upload.querySelector('strong span').textContent = reading ? '正在读取背景图…' : '点击或拖入背景图';
       root.querySelectorAll('[data-readout]').forEach(node => {
         const key = node.dataset.readout;
+        IMCreationForm.syncRange(fields[key], state[key]);
         node.value = state[key] + sliderUnit[key];
+        fields[key].setAttribute('aria-valuetext', node.value + (sliderUnit[key] ? '' : ' 像素'));
       });
       root.querySelectorAll('[data-preset]').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.preset === state.preset)));
       cancelAnimationFrame(frame);
@@ -289,7 +374,8 @@
         image.title = item.name;
         const remove = document.createElement('button');
         remove.dataset.remove = index;
-        remove.textContent = '×';
+        remove.className = 'icf-remove';
+        remove.innerHTML = icon('x');
         remove.setAttribute('aria-label', '移除背景图 ' + item.name);
         thumb.append(image, remove);
         ui.backgrounds.append(thumb);
@@ -382,6 +468,7 @@
       const key = field.dataset.field;
       if (!key) return;
       let value = field.type === 'checkbox' ? field.checked : field.value;
+      if (field.type === 'radio') value = Number(value);
       if (field.type === 'number' || field.type === 'range' || key === 'pad') {
         if (field.value === '' && event.type === 'input') return;
         const min = field.min === '' || field.min == null ? 0 : Number(field.min);
@@ -402,10 +489,7 @@
     root.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.dataset.panel) {
-        root.dataset.panel = button.dataset.panel;
-        root.querySelectorAll('[data-panel]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-      } else if (button.dataset.preset) {
+      if (button.dataset.preset) {
         const preset = button.dataset.preset;
         Object.assign(state, effects, styles[preset], { preset });
         syncFields();
@@ -432,13 +516,17 @@
         }
       }
     });
-    upload.addEventListener('dragover', event => { event.preventDefault(); upload.classList.add('dragging'); });
-    upload.addEventListener('dragleave', () => upload.classList.remove('dragging'));
-    upload.addEventListener('drop', event => {
-      event.preventDefault();
-      upload.classList.remove('dragging');
-      addFiles([...event.dataTransfer.files]);
-    });
+    for (const target of [upload, ui.empty]) {
+      target.addEventListener('dragover', event => { event.preventDefault(); target.classList.add('dragging'); });
+      target.addEventListener('dragleave', event => {
+        if (!target.contains(event.relatedTarget)) target.classList.remove('dragging');
+      });
+      target.addEventListener('drop', event => {
+        event.preventDefault();
+        target.classList.remove('dragging');
+        addFiles([...event.dataTransfer.files]);
+      });
+    }
     syncFields();
     thumbnails();
     refresh();
@@ -446,7 +534,7 @@
       active = false;
       cancelAnimationFrame(frame);
       if (dialog.open) dialog.close();
-      content.classList.remove('cover-studio-content');
+      content.classList.remove('im-creation-content');
     };
   }
 

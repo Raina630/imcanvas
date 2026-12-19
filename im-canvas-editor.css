@@ -750,12 +750,6 @@ button.im-schedule-date {
 }
 .canvas-video-node-config > button img { display: block; }
 :root[data-theme="dark"] .canvas-video-node-config > button img { filter: brightness(1.8); }
-.canvas-video-watermarked { position: relative; overflow: hidden; max-width: 100%; max-height: 100%; }
-.canvas-video-watermark {
-  position: absolute; right: 8px; bottom: 8px; color: white; background: rgb(0 0 0 / 55%);
-  padding: 2px 5px; border-radius: 3px; font-size: 11px; pointer-events: none;
-}
-.canvas-video-watermarked .canvas-video-watermark { bottom: 48px; }
 
 .canvas-editor-center.canvas-daily-center {
   /* Center the hint and two rows without re-centering when the task count changes. */

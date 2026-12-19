@@ -85,12 +85,55 @@
 }
 
 /* Media selection uses the existing library image-picker control. */
-:is(.graphic-workbench, .oral-workbench, .mixcut-workbench) input.im-media-checkbox[type="checkbox"] {
+:is(.graphic-workbench, .oral-workbench, .mixcut-workbench, .creation-history) input.im-media-checkbox[type="checkbox"] {
   appearance: none; box-sizing: border-box; width: 19px; height: 19px; margin: 0; padding: 0;
   border: 1px solid #9b9ba4; border-radius: 5px; background: white;
   box-shadow: 0 1px 4px #25233126; cursor: pointer;
 }
-:is(.graphic-workbench, .oral-workbench, .mixcut-workbench) input.im-media-checkbox:checked { border-color: var(--im-purple); background: var(--im-purple); }
+:is(.graphic-workbench, .oral-workbench, .mixcut-workbench, .creation-history) input.im-media-checkbox:checked { border-color: var(--im-purple); background: var(--im-purple); }
 input.im-media-checkbox:checked::after { content: ''; display: block; width: 4px; height: 9px; margin: 2px 0 0 6px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 input.im-media-checkbox:focus-visible { outline: 2px solid var(--im-focus); outline-offset: 3px; }
 input.im-media-checkbox:disabled { cursor: default; opacity: .5; }
+
+/* Shared range control for video duration and cover layout. */
+:is(.im-video-duration input[type="range"], input.icf-range) {
+  --im-range-track: linear-gradient(to right, var(--im-purple) var(--im-range-fill), light-dark(#d7d6df, #514968) var(--im-range-fill));
+  appearance: none;
+  background: transparent;
+}
+.im-video-duration input[type="range"] { --im-range-fill: var(--im-video-duration-fill); }
+:is(.im-video-duration input[type="range"], input.icf-range)::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 4px; background: var(--im-range-track);
+}
+:is(.im-video-duration input[type="range"], input.icf-range)::-moz-range-track {
+  height: 3px; border-radius: 4px; background: var(--im-range-track);
+}
+:is(.im-video-duration input[type="range"], input.icf-range)::-webkit-slider-thumb {
+  appearance: none; width: 13px; height: 13px; margin-top: -5px; border-radius: 50%; background: var(--im-purple);
+}
+:is(.im-video-duration input[type="range"], input.icf-range)::-moz-range-thumb {
+  width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--im-purple);
+}
+
+/* Creation forms and canvas nodes share the same output controls. */
+.im-image-dimensions { display: block; padding: 8px; border-radius: 7px; background: var(--im-pane); text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.im-video-duration-input { display: flex; gap: 4px; color: var(--im-muted); }
+.im-video-duration-input input { width: 44px; border: 0; background: transparent; text-align: center; }
+.im-video-output { display: grid; padding: 0 8px 0 12px; border: 1px solid var(--im-line); border-radius: 6px; }
+.im-video-output label {
+  display: flex; min-height: 36px; justify-content: space-between; align-items: center;
+  gap: 12px; color: var(--editor-secondary); cursor: pointer;
+}
+.im-video-output input {
+  appearance: none; display: flex; align-items: center; width: 28px; height: 16px; margin: 0;
+  padding: 2px; border: 0; border-radius: 8px; background: light-dark(#d7d6df, #514968); cursor: pointer;
+}
+.im-video-output input::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.im-video-output input:checked { justify-content: flex-end; background: var(--im-purple); }
+
+.canvas-video-watermarked { position: relative; overflow: hidden; max-width: 100%; max-height: 100%; }
+.canvas-video-watermark {
+  position: absolute; right: 8px; bottom: 8px; color: white; background: rgb(0 0 0 / 55%);
+  padding: 2px 5px; border-radius: 3px; font-size: 11px; pointer-events: none;
+}
+.canvas-video-watermarked .canvas-video-watermark { bottom: 48px; }

@@ -379,9 +379,14 @@
     }
     actions.append(download);
     if (config.showAddToCanvas !== false) {
-      const use = make('button', 'primary', '添加到画布'); use.type = 'button';
+      const use = make('button', config.onViewCanvas ? '' : 'primary', '添加到画布'); use.type = 'button';
       use.onclick = () => config.onAdd ? config.onAdd(images[index] || file) : add(images[index] || file);
       actions.append(use);
+    }
+    if (config.onViewCanvas) {
+      const view = make('button', 'iad-view-canvas primary', '去画布查看'); view.type = 'button';
+      view.onclick = config.onViewCanvas;
+      actions.append(view);
     }
     footer.append(message, actions); body.append(media, details); d.append(header, body, footer);
     if (publicAsset) assetFeedback(config, footer, message);

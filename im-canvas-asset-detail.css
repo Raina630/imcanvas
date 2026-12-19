@@ -154,6 +154,8 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
   .iad-footer:has(.iad-feedback) .iad-actions { flex-basis:100%; justify-content:flex-end; }
   .iad-footer:has(.iad-feedback) .iad-status { flex:1; margin:0; text-align:right; }
   .iad-actions { gap:8px; }
+  .iad-actions:has(.iad-view-canvas) { flex-shrink:1; min-width:0; }
+  .iad-actions:has(.iad-view-canvas) button:not(.iad-download) { flex-shrink:1; white-space:nowrap; }
   .iad-feedback-form { left:16px; width:calc(100% - 32px); }
   .iad-footer .iad-feedback button { width:40px; height:40px; }
 }

@@ -34,7 +34,7 @@
     if (/^(mp3|wav|aac|ogg|m4a|flac)$/.test(extension)) return 'audio';
     return 'file';
   }
-  function render(container, { readProjects, initialType = '' }) {
+  function render(container, { readProjects, editorURL, initialType = '' }) {
     if (!['', 'text', 'image', 'video', 'audio'].includes(initialType)) initialType = '';
     const media = window.IMCanvasProjectFiles;
     const projectListKey = media.projectListKey();
@@ -197,6 +197,8 @@
     };
     const owner = file => (file.canvasIds || []).map(id => projects.find(p => p.id === id)?.title).filter(Boolean).join('、')
       || (file.sample ? '共享示例素材' : '');
+    const sourceProjects = file => projects.filter(project =>
+      file.canvasIds?.includes(project.id) || project.id === file.demoCanvasId);
     const editTimeFormat = new Intl.DateTimeFormat('zh-CN', {
       year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'
     });
@@ -247,6 +249,11 @@
       return file.description || (canvasNames ? '来自“' + canvasNames + '”的项目素材，可在画布中继续使用。' : '项目素材预览。');
     }
     function updatePreviewDetails(file) {
+      const viewCanvas = previewDialog?.querySelector('.iad-view-canvas');
+      if (viewCanvas) {
+        viewCanvas.disabled = !sourceProjects(file).length;
+        viewCanvas.title = viewCanvas.disabled ? '此素材未关联可查看的画布' : '';
+      }
       const details = previewDialog?.querySelector('.impl-preview-details');
       if (!details) return;
       const title = details.querySelector('[data-preview-title]');
@@ -282,21 +289,35 @@
       await media.add(projectId, [copy]);
       if (!activeId || activeId === projectId) await load();
     }
+    function viewSourceCanvas(file) {
+      const getChoices = () => sourceProjects(file);
+      const choices = getChoices();
+      if (!choices.length) return;
+      if (choices.length === 1) {
+        location.assign(editorURL(choices[0]));
+        return;
+      }
+      chooseTarget(projectId => {
+        const project = getChoices().find(item => item.id === projectId);
+        if (project) location.assign(editorURL(project));
+      }, { title:'选择要查看的画布', action:'去画布查看', getChoices });
+    }
     function preview(file) {
       closePreview();
       const detail = window.IMAssetDetail, type = mediaType(file);
-      const names = owner(file);
       const rows = [['素材格式', detail.format(file)], ['素材尺寸', file.width && file.height ? file.width + '×' + file.height : '—'], ['文件大小', detail.size(file.size || file.blob?.size)], ['创建时间', detail.date(file.createdAt || file.added || file.lastModified)]];
       previewedFile = file;
       previewDialog = detail.open(root, {
-        header:'画布素材' + (names ? ' / ' + names : ''), title:file.name.replace(/\.[^.]+$/u, ''), type,
+        header:'画布素材', title:file.name.replace(/\.[^.]+$/u, ''), type,
         file:{...file, src:source(file)}, rows,
         onDimensions:(w,h,dl) => { dl.children[1].querySelector('dd').textContent = w + '×' + h; },
         onClose:() => { previewDialog = null; previewedFile = null; },
         onAdd:() => chooseTarget(projectId => {
           addPreviewFile(file, projectId).catch(error => status(error.message || '添加素材失败，请重试。', true));
-        }, { title:'添加到画布', action:'添加素材' })
+        }, { title:'添加到画布', action:'添加素材' }),
+        onViewCanvas:editorURL && (() => viewSourceCanvas(file))
       });
+      updatePreviewDetails(file);
     }
     function card(file) {
       const kind = mediaType(file);
@@ -437,9 +458,7 @@
       if (alive && generation === ticket) { loading = false; display(true); }
     }
     function updateTargetChoices() {
-      if (!targetDialog?.open) return;
-      if (!projects.length) { targetDialog.close(); return; }
-      targetDialog.refreshChoices?.();
+      if (targetDialog?.open) targetDialog.refreshChoices();
     }
     function syncProjects(reload = false, desired = activeId) {
       const previous = activeId;
@@ -469,8 +488,9 @@
       }
       if (!projects.length || changed || activeId !== previous || reload) load();
     }
-    function chooseTarget(proceed, { title = '选择目标画布', action = '添加素材' } = {}) {
-      if (!projects.length || targetDialog?.open) return;
+    function chooseTarget(proceed, { title = '选择目标画布', action = '添加素材', getChoices = () => projects } = {}) {
+      let choices = getChoices();
+      if (!choices.length || targetDialog?.open) return;
       const d = element('dialog','im-lib-dialog impl-target-dialog'); d.setAttribute('aria-label',title);
       d.innerHTML = '<div class="im-lib-dhead"><h2>' + title + '</h2><button type="button" data-close aria-label="关闭">' + icon('close') + '</button></div>' +
         '<form><div class="impl-target-field"><label>目标画布</label><button type="button" class="impl-target-trigger" role="combobox" aria-label="选择目标画布" aria-haspopup="listbox" aria-expanded="false"><span>请选择画布</span><img class="impl-project-caret" src="assets/workspace/figma-project-chevron.svg" alt=""></button></div><div class="im-lib-footer"><button type="button" class="im-lib-btn" data-close>取消</button>' +
@@ -504,25 +524,28 @@
         panel.style.top = (upward ? rect.top - gap - panel.offsetHeight : rect.bottom + gap) + 'px';
       }
       function choose(index) {
-        if (!projects[index]) return;
-        value = projects[index].id; d.refreshChoices(); closeMenu(); field.focus({preventScroll:true});
+        if (!choices[index]) return;
+        value = choices[index].id; d.refreshChoices(); closeMenu(); field.focus({preventScroll:true});
       }
       d.refreshChoices = () => {
-        if (!projects.some(project => project.id === value)) value = '';
-        field.querySelector('span').textContent = projects.find(project => project.id === value)?.title || '请选择画布';
+        choices = getChoices();
+        if (!choices.length) { d.close(); return; }
+        const selected = choices.find(project => project.id === value);
+        if (!selected) value = '';
+        field.querySelector('span').textContent = selected?.title || '请选择画布';
         field.toggleAttribute('data-selected',!!value); submit.disabled = !value;
-        panel.replaceChildren(...projects.map((project,index) => {
+        panel.replaceChildren(...choices.map((project,index) => {
           const button = element('button','impl-project-option'); button.type = 'button'; button.tabIndex = -1;
           button.id = panel.id + '-' + index; button.setAttribute('role','option'); button.setAttribute('aria-selected',String(project.id === value));
           button.append(element('span','impl-project-option-title',project.title));
           const check = element('span','impl-project-option-check'); check.innerHTML = icon('check',15); check.setAttribute('aria-hidden','true'); button.append(check);
           button.onclick = () => choose(index); return button;
         }));
-        if (!panel.hidden) { place(); highlight(Math.max(0,projects.findIndex(project => project.id === value))); }
+        if (!panel.hidden) { place(); highlight(Math.max(0,choices.findIndex(project => project.id === value))); }
       };
       function openMenu() {
         panel.hidden = false; field.setAttribute('aria-expanded','true'); place();
-        highlight(Math.max(0,projects.findIndex(project => project.id === value)));
+        highlight(Math.max(0,choices.findIndex(project => project.id === value)));
       }
       field.onclick = () => panel.hidden ? openMenu() : closeMenu();
       field.onkeydown = event => {
@@ -530,7 +553,7 @@
           event.preventDefault();
           if (panel.hidden) openMenu();
           else if (['Enter',' '].includes(event.key)) choose(highlighted);
-          else highlight(event.key === 'Home' ? 0 : event.key === 'End' ? projects.length - 1 : highlighted + (event.key === 'ArrowUp' ? -1 : 1));
+          else highlight(event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : highlighted + (event.key === 'ArrowUp' ? -1 : 1));
         } else if (event.key === 'Tab') closeMenu();
       };
       d.addEventListener('cancel',event => { if (!panel.hidden) { event.preventDefault(); closeMenu(); field.focus(); } },{signal});
@@ -541,7 +564,7 @@
       d.querySelector('form').onsubmit = event => {
         event.preventDefault();
         const id = value;
-        if (!id || !projects.some(p => p.id === id)) return;
+        if (!id || !getChoices().some(p => p.id === id)) return;
         d.close(); proceed(id);
       };
       d.onclose = () => { events.abort(); d.remove(); if (targetDialog === d) targetDialog = null; };

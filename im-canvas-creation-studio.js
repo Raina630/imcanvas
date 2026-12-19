@@ -82,6 +82,37 @@
     return [ratio, draft.resolution, size?.join(' × ')].filter(Boolean).join('　');
   }
 
+  // All three studios use the same desktop title and compact panel navigation.
+  function studioHeader(root, title, symbol, panels) {
+    const header = element('header', 'creation-header');
+    const titleRow = element('div', 'creation-title');
+    const heading = element('h1', '', title);
+    heading.dataset.studioMobileMenu = '';
+    heading.prepend(icon(symbol));
+    titleRow.append(heading);
+    const tabs = element('nav', 'creation-panel-tabs');
+    tabs.setAttribute('aria-label', '工作区视图');
+    header.append(titleRow, tabs);
+    root.prepend(header);
+
+    function showPanel(key) {
+      root.dataset.panel = key;
+      for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.panel === key));
+    }
+    for (const [key, label, panel] of panels) {
+      panel.id = 'creation-' + key;
+      panel.setAttribute('aria-label', label);
+      const button = element('button', '', label);
+      button.type = 'button';
+      button.dataset.panel = key;
+      button.setAttribute('aria-controls', panel.id);
+      button.addEventListener('click', () => showPanel(key));
+      tabs.append(button);
+    }
+    showPanel(panels[0][0]);
+    return { titleRow, showPanel };
+  }
+
   function render(content, { kind, toast, readProjects, generate }) {
     const workspace = IMCanvasProjectFiles.projectListKey() + '/' + kind;
     if (!sessions.has(workspace)) {
@@ -95,41 +126,19 @@
     const title = image ? '图片创作' : '视频创作';
     const resultIcon = image ? 'image-add' : 'video';
     const root = element('section', 'im-creation-studio');
-    root.dataset.panel = 'form';
     root.setAttribute('aria-label', title + '工作区');
     content.classList.add('im-creation-content');
     content.replaceChildren(root);
-    const compact = element('div', 'creation-compact');
-    const compactTitle = element('div', 'creation-compact-title');
-    const compactHeading = element('h1', '', title);
-    compactHeading.dataset.studioMobileMenu = '';
-    compactTitle.append(compactHeading);
-    const tabs = element('nav', 'creation-panel-tabs');
-    tabs.setAttribute('aria-label', '工作区视图');
-    compact.append(compactTitle, tabs);
-
     const formHost = element('section', 'im-creation-form-host');
     const result = element('section', 'creation-result');
     const history = element('aside', 'creation-history');
-    root.append(compact, formHost, result, history);
-
-    const views = new Map();
-    for (const [key, label, panel] of [['form', '创作设置', formHost], ['result', '生成结果', result], ['history', '生成记录', history]]) {
-      panel.id = 'creation-' + key;
-      panel.setAttribute('aria-label', label);
-      const button = element('button', '', label);
-      button.type = 'button';
-      button.setAttribute('aria-controls', panel.id);
-      button.addEventListener('click', () => showPanel(key));
-      tabs.append(button);
-      views.set(key, button);
-    }
-
-    function showPanel(key) {
-      root.dataset.panel = key;
-      for (const [name, button] of views) button.setAttribute('aria-pressed', String(name === key));
-    }
-    showPanel('form');
+    root.append(formHost, result, history);
+    const { titleRow, showPanel } = studioHeader(root, title, kind, [
+      ['form', '创作设置', formHost], ['result', '生成结果', result], ['history', '生成记录', history]
+    ]);
+    const modelTag = element('span', 'creation-model-tag');
+    titleRow.append(modelTag);
+    modelTag.textContent = modelTag.title = IMCreationForm.modelLabel(session.draft.model);
 
     const resultHead = element('header', 'creation-result-head');
     resultHead.append(element('h2', '', '生成结果'));
@@ -164,7 +173,7 @@
       form.refresh();
       showPanel('form');
       update();
-      formHost.querySelector('textarea')?.focus({ preventScroll: true });
+      formHost.querySelector('textarea')?.focus();
     }
 
     const newButton = action('新建创作', 'plus', newCreation);
@@ -182,7 +191,8 @@
     });
     toolbar.append(newButton, selectAll, remove);
     const list = element('div', 'creation-history-list');
-    history.append(historyHead, toolbar, list);
+    historyHead.append(toolbar);
+    history.append(historyHead, list);
 
     const confirmDelete = element('dialog', 'im-dialog creation-delete-dialog');
     const dialogTitle = element('h2', '', '删除生成记录');
@@ -289,7 +299,7 @@
           drawResult();
           updateSelection();
         });
-        const check = element('input', 'creation-record-check');
+        const check = element('input', 'im-media-checkbox creation-record-check');
         check.type = 'checkbox';
         check.value = record.id;
         check.setAttribute('aria-label', '选择记录，' + recordTitle);
@@ -306,8 +316,9 @@
     }
 
     function updateSummary() {
-      if (!summary) return;
       const draft = session.draft;
+      modelTag.textContent = modelTag.title = IMCreationForm.modelLabel(draft.model);
+      if (!summary) return;
       summary.textContent = settings(draft, kind);
       const [width, height] = aspectRatio(draft).split(':').map(Number);
       // Keep extreme custom crops legible; the caption retains the exact dimensions.
@@ -325,17 +336,22 @@
         if (image) media.alt = record.name || '图片预览';
         else {
           media.controls = true;
+          media.muted = record.settings?.sound === false;
           media.playsInline = true;
           media.preload = 'metadata';
           if (record.poster) media.poster = record.poster;
         }
         media.src = src;
         const frame = element('div', 'creation-output-frame');
-        frame.append(media);
+        if (!image && record.settings?.watermark) {
+          const wrapper = element('div', 'canvas-video-watermarked');
+          wrapper.append(media, element('span', 'canvas-video-watermark', 'IM 画布'));
+          frame.append(wrapper);
+        } else frame.append(media);
         const detail = element('div', 'creation-output-detail');
         const info = element('div', 'creation-output-info');
         info.append(element('strong', '', record.label), element('span', '', record.name));
-        const save = element('a', 'creation-download', '下载预览');
+        const save = element('a', 'im-neutral creation-download', '下载预览');
         save.href = src;
         const extension = record.blob?.type.split('/')[1]?.split(';')[0] || record.src?.split('?')[0].match(/\.(\w+)$/)?.[1];
         save.download = /\.\w+$/.test(record.name) || !extension ? record.name : record.name + '.' + extension;
@@ -344,7 +360,7 @@
         group.append(frame, detail);
         if (record.settings) {
           const options = record.settings;
-          const values = [options.model, options.ratio, options.resolution, options.duration && options.duration + 's'];
+          const values = [IMCreationForm.modelLabel(options.model), options.ratio, options.resolution, options.duration && options.duration + 's'];
           group.append(element('p', 'creation-record-settings', '创作设置　' + values.filter(Boolean).join(' · ')));
         }
         if (record.prompt) group.append(element('p', 'creation-output-prompt', record.prompt));
@@ -355,7 +371,9 @@
       const blank = element('div', 'creation-blank');
       const loading = session.pending && session.activeId === 'pending';
       if (loading || pendingError) blank.setAttribute('role', 'status');
-      blank.append(icon(resultIcon), element('h3', '', loading ? '正在准备预览' : pendingError ? '预览生成失败' : '生成结果会显示在这里'));
+      const mark = element('span', 'creation-blank-mark');
+      mark.append(icon(resultIcon));
+      blank.append(mark, element('h3', '', loading ? '正在准备预览' : pendingError ? '预览生成失败' : '生成结果会显示在这里'));
       blank.append(element('p', '', loading ? '预览完成后会保存到生成记录' : pendingError || ('写下提示词，生成你的第一' + (image ? '张图' : '段视频'))));
       summary = element('span', 'creation-output-spec');
       blank.append(summary);
@@ -372,6 +390,7 @@
             session.draft.prompt = prompt;
             form.refresh();
             showPanel('form');
+            formHost.querySelector('.icf-panel').scrollTop = 0;
             formHost.querySelector('textarea')?.focus({ preventScroll: true });
           });
           suggestions.append(button);
@@ -390,7 +409,7 @@
         const rows = await historyOperation('readonly', store => store.index('workspace').getAll(workspace));
         if (version !== session.loadVersion) return;
         const temporary = session.records.filter(record => record.temporary);
-        session.records = rows.concat(temporary).sort((a, b) => b.created - a.created);
+        session.records = rows.concat(temporary).sort((a, b) => b.created - a.created || (a.index || 0) - (b.index || 0));
         session.revision = Math.max(session.revision, ...session.records.map(record => record.revision));
         session.notify?.();
       } catch {
@@ -411,25 +430,29 @@
         await ready;
         const revision = ++session.revision;
         const output = await generate({ kind, draft: snapshot, revision });
-        if (!output || (!output.src && !output.blob)) throw new Error('没有可显示的预览，请重试');
-        const record = {
-          workspace, id: globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2),
-          created: Date.now(), revision, prompt: snapshot.prompt,
+        const items = output?.items || [output];
+        if (!items.length || items.some(item => !item?.src && !item?.blob)) throw new Error('没有可显示的预览，请重试');
+        const created = Date.now();
+        const records = items.map((item, index) => ({
+          workspace, id: globalThis.crypto?.randomUUID?.() || created + '-' + Math.random().toString(36).slice(2),
+          created, index, revision, prompt: snapshot.prompt,
           settings: {
             model: snapshot.model, ratio: aspectRatio(snapshot), resolution: snapshot.resolution,
-            ...(kind === 'video' && { duration: snapshot.duration })
+            ...(image ? { quantity: items.length } : {
+              duration: snapshot.duration, sound: snapshot.sound, watermark: snapshot.watermark
+            })
           },
-          label: output.label || '本地预览', name: output.name || (image ? '图片预览' : '视频预览'),
-          src: output.src, blob: output.blob, poster: output.poster
-        };
-        try { await historyOperation('readwrite', store => store.add(record)); }
+          label: item.label || '本地预览', name: item.name || (image ? '图片预览' : '视频预览'),
+          src: item.src, blob: item.blob, poster: item.poster
+        }));
+        try { await historyOperation('readwrite', store => { records.forEach(record => store.add(record)); }); }
         catch {
-          record.temporary = true;
+          records.forEach(record => { record.temporary = true; });
           if (mounted) toast('预览已完成，当前记录暂存于本页');
         }
         session.loadVersion++;
-        session.records.unshift(record);
-        if (session.activeId === 'pending') session.activeId = record.id;
+        session.records.unshift(...records);
+        if (session.activeId === 'pending') session.activeId = records[0].id;
       } catch (error) {
         if (session.activeId === 'pending') {
           session.activeId = '';
@@ -458,5 +481,5 @@
     };
   }
 
-  window.IMCreationStudio = { render };
+  window.IMCreationStudio = { render, studioHeader };
 })();

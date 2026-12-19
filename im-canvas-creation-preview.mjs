@@ -1,5 +1,6 @@
 import { imageDimensions, imageSettings, resolveImageSettings } from './im-canvas-image-settings.jsx';
 import { videoSettings } from './im-canvas-video-settings.jsx';
+import { generationQuantity, maxImageGenerationCount } from './im-canvas-generation-draft.js';
 import { createSimulatedPreview, getPreviewFile } from './im-canvas-media-preview.js';
 import { runCreationPreview } from './im-canvas-usage-record.js';
 
@@ -9,6 +10,7 @@ function settings(kind) {
     models: options.model.options,
     ratios: options.aspectRatio.options,
     resolutions: options.resolution.options,
+    ...(kind === 'image' && { maxQuantity: maxImageGenerationCount }),
     ...(kind === 'video' && { modes: options.referenceMode.options, qualities: ['480p', '720p', '1080p', '4K'] })
   };
 }
@@ -21,14 +23,26 @@ function draftDimensions(draft) {
 // it can be displayed directly, otherwise use the shared sample catalog.
 async function generate({ kind, draft, revision = 1 }) {
   const mediaKind = kind === 'image' ? '图片' : '视频';
-  const reference = draft.refs?.find(ref => ref.type === kind && (ref.blob || ref.src));
-  let media = reference;
-  if (!media) {
-    const preview = createSimulatedPreview({ kind: mediaKind, quantity: 1 }, { revision: revision - 1 });
-    media = getPreviewFile(mediaKind, preview?.items[0]?.id);
+  const quantity = generationQuantity({ kind: mediaKind, generationQuantity: draft.quantity });
+  let files = (draft.refs || []).filter(ref => ref.type === kind && (ref.blob || ref.src));
+  if (!files.length) {
+    const preview = createSimulatedPreview({ kind: mediaKind, quantity }, { revision: revision - 1 });
+    files = preview?.items.map(item => getPreviewFile(mediaKind, item.id)) || [];
   }
-  if (!media) throw new Error('当前没有可用的预览素材。');
+  if (!files.length || files.some(file => !file)) throw new Error('当前没有可用的预览素材。');
 
+  // Cycle only the submitted references when present and decode each file once.
+  const prepared = new Map();
+  const items = [];
+  for (let index = 0; index < quantity; index++) {
+    const file = files[index % files.length];
+    if (!prepared.has(file)) prepared.set(file, await prepareMedia(kind, file));
+    items.push({ ...prepared.get(file) });
+  }
+  return quantity > 1 ? { ...items[0], items } : items[0];
+}
+
+async function prepareMedia(kind, media) {
   const source = media.blob ? URL.createObjectURL(media.blob) : media.src;
   try {
     if (kind === 'image') {

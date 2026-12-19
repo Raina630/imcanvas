@@ -6,7 +6,7 @@
     video: ['镜头缓慢推进，晨雾中的山峦与湖泊，宁静纪录片风格', '角色从画面左侧走入，回头微笑，柔和自然光，浅景深', '航拍沿海公路，夕阳金光，镜头平稳跟随，电影质感']
   };
   const modeHints = {
-    '文生视频': '使用提示词生成视频。',
+    '文生视频': '不接任何参考素材，纯提示词出片',
     '图生视频': '使用第一张参考图作为起始画面。',
     '首尾帧': '依次添加两张参考图，分别作为首帧和尾帧。',
     '参考生视频': '使用已添加的图片、视频或音频作为参考。'
@@ -17,9 +17,9 @@
     upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
     clipboard:'<rect x="7" y="3" width="9" height="4" rx="1"/><path d="M7 5H4v15h11m0-9 4 4-4 4m-6-4h10"/>',
     chip:'<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"/>',
-    chevron:'<path d="m6 9 6 6 6-6"/>', plus:'<path d="M12 5v14M5 12h14"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+    chevron:'<path d="m6 9 6 6 6-6"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
     spark:'<path d="m14 3 1.8 5.2L21 10l-5.2 1.8L14 17l-1.8-5.2L7 10l5.2-1.8ZM5 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
-    bolt:'<path fill="currentColor" stroke="none" d="M14.7 1 3.8 14h6.9l-1.3 9L21 9.5h-7.9z"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
     image:'<path d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7m-17 7 7-7 4 4 3-3 3 3M18 2v6m-3-3h6"/><circle cx="8" cy="8" r="1.5"/>',
     video:'<rect x="2.5" y="5" width="13.5" height="14" rx="2"/><path d="m16 10 5.5-3v10L16 14"/>',
     audio:'<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
@@ -43,9 +43,19 @@
     node.onclick = handler;
     return node;
   }
+  function syncRange(input, value) {
+    input.value = value;
+    const fraction = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+    input.style.setProperty('--im-range-fill', (fraction * 100) + '%');
+  }
+  function modelLabel(model) {
+    return model === 'Seedance 2.0' ? '火山官方原价 · seedance-2' : model;
+  }
   function createDraft(kind) {
-    return { prompt: '', model: kind === 'image' ? 'Seedream 5.0 Lite' : 'Seedance 2.0', ratio: '16:9', resolution: kind === 'image' ? '2K' : '720p',
-      customWidth: 16, customHeight: 9, duration: 6, mode: '文生视频', refs: [] };
+    const options = kind === 'image'
+      ? { model: 'Seedream 5.0 Lite', resolution: '2K', customWidth: 16, customHeight: 9, quantity: 1 }
+      : { model: 'Seedance 2.0', resolution: '720p', duration: 6, mode: '文生视频', sound: true, watermark: false };
+    return { prompt: '', ratio: '1:1', refs: [], ...options };
   }
 
   function mount(host, { kind, draft, onChange, onGenerate, toast, readProjects }) {
@@ -53,30 +63,21 @@
     const settings = window.IMCreationPreview.settings(kind);
     const title = names[kind] + '创作';
     const root = el('div', 'icf-form icf-' + kind);
-    const header = el('header', 'icf-header im-creation-form-header');
-    const mark = el('span', 'icf-mark');
-    mark.innerHTML = icon(kind);
-    const modelTag = el('span', 'icf-model-tag');
-    header.append(mark, el('h1', '', title), modelTag);
     const panel = el('div', 'icf-panel');
     const footer = el('footer', 'icf-footer');
-    const previewLabel = el('span', 'icf-preview-label');
-    previewLabel.title = '使用参考素材或内置样片生成本地预览，未连接在线模型。';
-    previewLabel.innerHTML = icon('bolt');
-    previewLabel.append('本地预览');
-    const submit = button('icf-submit', '开始生成', generate, 'spark');
-    footer.append(previewLabel, submit);
-    root.append(header, panel, footer);
+    const submit = button('im-primary icf-submit', '开始生成', generate, 'spark');
+    footer.append(submit);
+    root.append(panel, footer);
     host.replaceChildren(root);
     const urls = new Map();
     const controls = [];
     let busy = false, alive = true, dialog = null;
 
-    function section(label) {
+    function section(label, parent = panel) {
       const box = el('section', 'icf-section');
       box.setAttribute('aria-label', label);
       box.append(el('h2', 'icf-heading', label));
-      panel.append(box);
+      parent.append(box);
       return box;
     }
     function setValue(key, value) {
@@ -84,9 +85,14 @@
       refreshFields();
       onChange(draft);
     }
-    function group(parent, label, key, choices, { style = '', disabled = [], ratios = false } = {}) {
+    function fieldset(parent, label) {
       const field = el('fieldset', 'icf-field');
       field.append(el('legend', '', label));
+      parent.append(field);
+      return field;
+    }
+    function group(parent, label, key, choices, { style = '', disabled = [], ratios = false } = {}) {
+      const field = fieldset(parent, label);
       const list = el('div', ratios ? 'icf-ratios' : 'icf-segments ' + style);
       for (const value of choices) {
         const choice = button('icf-option', value, () => setValue(key, value));
@@ -100,7 +106,10 @@
             frame.style.height = Math.max(5, 18 * h / Math.max(w, h)) + 'px';
             glyph.append(frame);
           } else glyph.innerHTML = icon('ruler');
-          choice.append(glyph, el('span', 'icf-ratio-label', value));
+          if (value !== '自适应') choice.append(glyph);
+          const caption = el('span', 'icf-ratio-label', value);
+          if (value.length > 5) caption.classList.add('icf-ratio-long');
+          choice.append(caption);
           choice.title = value;
         }
         choice.disabled = disabled.includes(value);
@@ -108,7 +117,6 @@
         list.append(choice);
       }
       field.append(list);
-      parent.append(field);
       return field;
     }
 
@@ -127,8 +135,7 @@
     function refreshFields() {
       if (textarea.value !== draft.prompt) textarea.value = draft.prompt;
       count.textContent = Array.from(draft.prompt).length + ' 字';
-      modelTag.textContent = draft.model;
-      modelTag.title = draft.model;
+      submit.disabled = busy || (!draft.prompt.trim() && !draft.refs.length);
       for (const sync of controls) sync();
     }
     function closePicker() {
@@ -136,11 +143,11 @@
     }
     function newPicker(label) {
       closePicker();
-      const d = el('dialog', 'icf-dialog');
+      const d = el('dialog', 'im-dialog icf-dialog');
       d.setAttribute('aria-label', label);
-      const top = el('header');
-      top.append(el('h2', '', label), button('icf-close', '关闭' + label, () => d.close(), 'close', true));
-      const body = el('div', 'icf-dialog-body');
+      const top = el('header', 'im-dialog-heading');
+      top.append(el('h2', '', label), button('im-icon-btn', '关闭' + label, () => d.close(), 'close', true));
+      const body = el('div', 'im-dialog-body');
       d.append(top, body);
       document.body.append(d);
       dialog = d;
@@ -236,7 +243,8 @@
         if (d.open) status.textContent = '画布素材读取失败，请关闭后重试。';
       }
     }
-    const refsSection = section('参考图');
+    const uploads = el('div', 'icf-uploads');
+    panel.append(uploads);
     const listsByType = new Map();
     function uploadFiles(fileList, type) {
       const list = Array.from(fileList);
@@ -265,23 +273,27 @@
       if (images.length) { event.preventDefault(); uploadFiles(images, 'image'); }
     });
     for (const type of (isVideo ? ['image', 'video', 'audio'] : ['image'])) {
-      const area = el('div', 'icf-upload-area');
-      const bar = el('div', 'icf-upload-bar');
+      const area = section(type === 'image' ? '参考图' : '参考' + names[type], uploads);
       const input = el('input');
       input.type = 'file'; input.accept = type + '/*'; input.multiple = true; input.hidden = true;
       input.onchange = () => { uploadFiles(input.files, type); input.value = ''; };
       input.setAttribute('aria-label', '上传参考' + names[type]);
-      if (type === 'image') bar.append(button('icf-link', '剪贴板', pasteImage, 'clipboard'));
-      else bar.append(el('h3', '', '参考' + names[type]));
-      bar.append(button('icf-link', '上传', () => input.click(), 'upload'));
       const list = el('div', 'icf-thumbnails');
-      const add = button('icf-add', '添加参考' + names[type], () => input.click(), 'plus', true);
-      list.append(add);
-      area.append(bar, list, input);
+      const heading = area.querySelector('h2');
+      const bar = isVideo && type === 'image' ? el('div', 'icf-upload-bar') : heading;
+      if (type === 'image') bar.append(button('icf-link', '剪贴板', pasteImage, 'clipboard'));
+      const add = button('icf-add', '添加参考' + names[type], () => input.click(), isVideo ? 'plus' : 'upload', true);
+      if (isVideo) {
+        bar.append(button('icf-link', '上传', () => input.click(), 'upload'));
+        if (bar !== heading) area.append(bar);
+      } else {
+        add.append('上传');
+        area.append(add);
+      }
+      area.append(list, input);
       area.ondragover = event => { event.preventDefault(); area.classList.add('icf-dragging'); };
       area.ondragleave = event => { if (!area.contains(event.relatedTarget)) area.classList.remove('icf-dragging'); };
       area.ondrop = event => { event.preventDefault(); area.classList.remove('icf-dragging'); uploadFiles(event.dataTransfer.files, type); };
-      refsSection.append(area);
       listsByType.set(type, { list, add });
     }
     function refreshRefs() {
@@ -309,14 +321,14 @@
           }, 'close', true));
           list.append(item);
         }
-        list.append(add);
+        if (isVideo) list.append(add);
       }
     }
     const modelSection = section('模型');
     const label = el('label', 'icf-select');
     label.innerHTML = icon('chip');
-    const model = el('select'); model.setAttribute('aria-label', '模型');
-    settings.models.forEach(value => model.add(new Option(value, value)));
+    const model = el('select', 'canvas-select-trigger'); model.setAttribute('aria-label', '模型');
+    settings.models.forEach(value => model.add(new Option(modelLabel(value), value)));
     model.onchange = () => setValue('model', model.value);
     label.append(model);
     label.insertAdjacentHTML('beforeend', icon('chevron'));
@@ -329,36 +341,106 @@
       modes.append(hint);
       controls.push(() => { hint.textContent = modeHints[draft.mode]; });
     }
-    const output = isVideo ? modelSection : section('输出');
-    group(output, isVideo ? '清晰度' : '分辨率', 'resolution', settings.qualities || settings.resolutions, {
+    const resolutionSection = isVideo ? modelSection : section('输出');
+    group(resolutionSection, '分辨率', 'resolution', settings.qualities || settings.resolutions, {
       disabled: (settings.qualities || []).filter(quality => !settings.resolutions.includes(quality))
     });
-    group(output, '宽高比', 'ratio', settings.ratios, {ratios:true});
-    const custom = el('div', 'icf-custom');
-    for (const [key, lab] of [['customWidth','宽'],['customHeight','高']]) {
-      const wrap = el('label', '', lab);
-      const input = el('input');
-      input.type = 'number'; input.min = '1'; input.max = '10000'; input.step = '1';
-      input.setAttribute('aria-label', '自定义比例' + lab);
-      input.oninput = () => {
-        if (input.value && input.validity.valid) setValue(key, input.valueAsNumber);
-      };
-      input.onblur = () => { input.value = draft[key]; };
-      controls.push(() => { if (document.activeElement !== input) input.value = draft[key]; });
-      wrap.append(input); custom.append(wrap);
+    const output = isVideo ? section('输出') : resolutionSection;
+    const ratios = group(output, isVideo ? '比例' : '宽高比', 'ratio', settings.ratios, {ratios:true});
+    if (isVideo) videoFields();
+    else imageFields();
+
+    function slider(parent, key, label, min, max) {
+      const range = el('input', 'icf-range');
+      Object.assign(range, { type: 'range', min, max, step: 1 });
+      range.setAttribute('aria-label', label);
+      range.oninput = () => setValue(key, range.valueAsNumber);
+      controls.push(() => syncRange(range, draft[key]));
+      parent.append(range);
+      return range;
     }
-    controls.push(() => { custom.hidden = draft.ratio !== '自定义'; });
-    output.append(custom);
-    if (isVideo) {
-      const field = el('label', 'icf-duration');
-      const value = el('output');
-      const range = el('input');
-      range.type = 'range'; range.min = '4'; range.max = '15'; range.step = '1';
-      range.setAttribute('aria-label', '视频时长');
-      range.oninput = () => setValue('duration', range.valueAsNumber);
-      field.append('时长', range, value);
-      controls.push(() => { range.value = draft.duration; value.textContent = draft.duration + ' 秒'; });
-      output.append(field);
+
+    function imageFields() {
+      const custom = el('div', 'icf-custom');
+      for (const [key, lab] of [['customWidth','宽'],['customHeight','高']]) {
+        const wrap = el('label', '', lab);
+        const input = el('input');
+        input.type = 'number'; input.min = '1'; input.max = '10000'; input.step = '1';
+        input.setAttribute('aria-label', '自定义比例' + lab);
+        input.oninput = () => {
+          if (input.value && input.validity.valid) setValue(key, input.valueAsNumber);
+        };
+        input.onblur = () => { input.value = draft[key]; };
+        controls.push(() => { if (document.activeElement !== input) input.value = draft[key]; });
+        wrap.append(input); custom.append(wrap);
+      }
+      controls.push(() => {
+        const showing = draft.ratio === '自定义';
+        if (custom.hidden && showing) {
+          custom.hidden = false;
+          custom.scrollIntoView({ block: 'nearest' });
+        } else custom.hidden = !showing;
+      });
+      const ratioHint = el('p', 'icf-note', '图生图（带参考图）时输出比例以参考图为主，仅靠提示词约束，可能与所选比例有偏差；需精确比例可换 gpt-image / gemini 模型或对结果裁切。');
+      ratios.append(custom, ratioHint);
+      const dimensions = fieldset(output, '尺寸');
+      const size = el('output', 'im-image-dimensions');
+      const note = el('p', 'icf-note');
+      dimensions.append(size, note);
+      const quantity = fieldset(output, '生成张数');
+      const row = el('div', 'icf-slider');
+      const count = el('output');
+      const range = slider(row, 'quantity', '生成张数', 1, settings.maxQuantity);
+      row.append(count);
+      quantity.append(row);
+      controls.push(() => {
+        const seedream = draft.model === 'Seedream 5.0 Lite';
+        ratioHint.hidden = !seedream;
+        note.textContent = '按「分辨率 + 宽高比」自动计算' + (seedream ? '（Seedream 会按官方像素范围放大或缩小）' : '');
+        size.textContent = IMCreationPreview.imageDimensions(draft).join(' × ');
+        count.textContent = draft.quantity + ' 张';
+        range.setAttribute('aria-valuetext', count.textContent);
+      });
+    }
+
+    function videoFields() {
+      const duration = fieldset(output, '时长');
+      const row = el('div', 'icf-slider');
+      const range = slider(row, 'duration', '视频时长', 4, 15);
+      const label = el('label', 'im-video-duration-input');
+      const seconds = el('input');
+      Object.assign(seconds, { type: 'number', min: range.min, max: range.max, step: range.step });
+      seconds.setAttribute('aria-label', '视频秒数');
+      seconds.oninput = () => {
+        if (seconds.value && seconds.validity.valid) setValue('duration', seconds.valueAsNumber);
+      };
+      seconds.onblur = () => {
+        if (seconds.value) {
+          const value = Math.max(+range.min, Math.min(+range.max, Math.round(seconds.valueAsNumber)));
+          if (draft.duration !== value) setValue('duration', value);
+        }
+        seconds.value = draft.duration;
+      };
+      seconds.onkeydown = event => { if (event.key === 'Enter') seconds.blur(); };
+      label.append(seconds, el('span', '', '秒'));
+      row.append(label);
+      duration.append(row);
+      controls.push(() => {
+        if (document.activeElement !== seconds) seconds.value = draft.duration;
+        range.setAttribute('aria-valuetext', draft.duration + ' 秒');
+      });
+      const switches = el('div', 'im-video-output');
+      for (const [key, text] of [['sound', '生成声音'], ['watermark', '添加水印']]) {
+        const option = el('label', '', text);
+        const toggle = el('input');
+        toggle.type = 'checkbox';
+        toggle.setAttribute('role', 'switch');
+        toggle.onchange = () => setValue(key, toggle.checked);
+        controls.push(() => { toggle.checked = draft[key]; });
+        option.append(toggle);
+        switches.append(option);
+      }
+      fieldset(output, '输出').append(switches);
     }
     function refresh() { refreshFields(); refreshRefs(); }
     async function generate() {
@@ -385,7 +467,7 @@
       catch (error) { if (alive) toast(error?.message || '生成预览失败，请重试'); }
       finally {
         busy = false;
-        if (alive) { submit.disabled = false; submit.lastChild.textContent = '开始生成'; }
+        if (alive) { refreshFields(); submit.lastChild.textContent = '开始生成'; }
       }
     }
     refresh();
@@ -398,5 +480,5 @@
     dispose.refresh = refresh;
     return dispose;
   }
-  window.IMCreationForm = Object.freeze({ createDraft, mount, suggestions });
+  window.IMCreationForm = Object.freeze({ createDraft, mount, suggestions, syncRange, modelLabel });
 })();

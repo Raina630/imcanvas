@@ -1,5 +1,9 @@
-(() => {
+(function start() {
   'use strict';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+    return;
+  }
 
   const viewKey = 'im.canvas.view';
   const sidebarKey = 'im.canvas.sidebar';
@@ -26,7 +30,7 @@
     'image-creation': () => showCreationStudio('image'),
     'video-creation': () => showCreationStudio('video'),
     'batch-covers': () => IMCoverStudio.render(content, { toast }),
-    'project-library': () => IMProjectLibrary.render(content, { readProjects }),
+    'project-library': () => IMProjectLibrary.render(content, { readProjects, editorURL }),
     library: () => IMLibrary.render(content, { initialPeople: legacyPeopleRoute === 'people', canManage: false }),
     'prompt-library': () => IMPromptLibrary.render(content, {
       toast, readProjects,
