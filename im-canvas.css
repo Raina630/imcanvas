@@ -55,6 +55,16 @@ button:disabled { cursor: not-allowed; opacity: .52; }
 .im-page-title { display: contents; }
 .im-content { max-width: 1780px; margin: 0 auto; padding: 28px clamp(24px, 3vw, 48px) 48px; }
 .im-content:focus { outline: none; }
+@media not all and (forced-colors: active) {
+  :root:has(.im-content > :is(.im-projects, .im-project-library, .im-prompt-library, .im-creation-studio)),
+  .im-creation-studio :is(.icf-panel, .creation-stage, .creation-history-list, .creation-output-prompt, .icf-editor textarea) {
+    scrollbar-width: none;
+  }
+  :root:has(.im-content > :is(.im-projects, .im-project-library, .im-prompt-library, .im-creation-studio))::-webkit-scrollbar,
+  .im-creation-studio :is(.icf-panel, .creation-stage, .creation-history-list, .creation-output-prompt, .icf-editor textarea)::-webkit-scrollbar {
+    display: none;
+  }
+}
 .im-content:has(.im-projects) { padding:48px 32px; }
 .im-shell .im-sidebar-head { min-height:42px; }
 .im-shell .im-brand { line-height:28px; letter-spacing:0; }
