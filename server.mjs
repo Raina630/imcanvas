@@ -4,7 +4,6 @@ import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import { build } from 'esbuild';
-import './build-single-mixcut.mjs';
 import { createFeishuRoutes } from './feishu-http.mjs';
 import { batchImageConfigured, generateBatchReferenceImage } from './night-batch-image.mjs';
 import { openNightBatches } from './night-batches.mjs';

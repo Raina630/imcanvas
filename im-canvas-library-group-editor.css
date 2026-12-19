@@ -29,7 +29,7 @@
 .im-group-workspace { display:grid; grid-template-columns:minmax(166px,26%) minmax(0,1fr); border:1px solid var(--im-lib-line); border-radius:11px; }
 .im-group-navigation { display:flex; flex-direction:column; min-width:0; padding:6px; border-inline-end:1px solid var(--im-lib-line); border-radius:10px 0 0 10px; background:var(--im-pane); }
 .im-group-image-tree,.im-group-image-tree ul { margin:0; padding:0; list-style:none; }
-.im-group-image-tree { flex:1; max-height:min(43dvh,420px); min-height:170px; overflow:auto; overscroll-behavior:contain; scrollbar-width:auto; }
+.im-group-image-tree { flex:1; max-height:min(43dvh,420px); min-height:170px; overflow:auto; overscroll-behavior:contain; }
 .im-group-image-tree li { min-width:0; }
 .im-group-image-tree > li + li { margin-top:5px; }
 .im-group-image-tree ul { margin:2px 0 5px 13px; padding-inline-start:7px; border-inline-start:1px solid var(--im-line); }

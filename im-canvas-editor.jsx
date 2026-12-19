@@ -3149,12 +3149,15 @@ function EditorEntry({ projectListKey }) {
   try {
     const projects = JSON.parse(localStorage.getItem(projectListKey) || '[]');
     const listed = projects.find(project => project.id === id);
-    // Some browsers scope file URL storage to each HTML file. The title travels with
-    // the ID so a project opened from the local workspace keeps its name.
-    const title = listed?.title || (location.protocol === 'file:' && query.get('title'));
+    // Local demo links can be opened directly from a fresh browser session. The
+    // home page normally seeds the project list, but the editor URL also carries
+    // the title and character type so the link remains usable on HTTP deployments.
+    // Feishu sessions still require a project already present in that account.
+    const localDemo = window.IMAccess?.session.mode === 'local';
+    const title = listed?.title || (localDemo && query.get('title'));
     if (id && title) {
       const listedType = ['real', 'non-real'].includes(listed?.characterType) ? listed.characterType : null;
-      const urlType = location.protocol === 'file:' && ['real', 'non-real'].includes(query.get('characterType'))
+      const urlType = localDemo && ['real', 'non-real'].includes(query.get('characterType'))
         ? query.get('characterType') : null;
       return <OpenCanvasDocument Editor={CanvasEditorPage} personalProject={{id,title,characterType:listedType || urlType}} projectListKey={projectListKey} />;
     }

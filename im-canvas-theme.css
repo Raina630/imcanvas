@@ -25,10 +25,10 @@
   --editor-secondary: #51505d;
   --editor-soft-shadow: 0 2px 7px #2d20500d;
   --editor-tint-line: color-mix(in srgb, var(--im-purple) 38%, var(--im-line));
-  --im-scrollbar-size: 30px;
-  --im-scrollbar-track: #e8e8e8;
-  --im-scrollbar-thumb: #c1c1c1;
-  --im-scrollbar-thumb-hover: #adadad;
+  --im-scrollbar-size: 10px;
+  --im-scrollbar-thumb: #dfd5ed;
+  --im-scrollbar-thumb-hover: #c7b6dc;
+  --im-scrollbar-thumb-active: #bda9d5;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -46,36 +46,42 @@
   --im-backdrop-stacked: #09081140;
   --editor-secondary: #c0becb;
   --editor-float-shadow: 0 8px 30px #0007;
-  --im-scrollbar-track: #363540;
-  --im-scrollbar-thumb: #666572;
-  --im-scrollbar-thumb-hover: #777583;
+  --im-scrollbar-thumb: #41364b;
+  --im-scrollbar-thumb-hover: #625174;
+  --im-scrollbar-thumb-active: #6c5a7e;
 }
 
-/* Keep every visible scroll area on the same neutral, rounded scrollbar. */
-* {
-  scrollbar-width: auto;
-  scrollbar-color: var(--im-scrollbar-thumb) var(--im-scrollbar-track);
-}
-*::-webkit-scrollbar {
-  width: var(--im-scrollbar-size);
-  height: var(--im-scrollbar-size);
-}
-*::-webkit-scrollbar-track {
-  background: var(--im-scrollbar-track);
-  border-radius: calc(var(--im-scrollbar-size) / 2);
-}
-*::-webkit-scrollbar-thumb {
-  min-height: 48px;
-  min-width: 48px;
-  background: var(--im-scrollbar-thumb);
-  border: 7px solid var(--im-scrollbar-track);
-  border-radius: calc(var(--im-scrollbar-size) / 2);
-}
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--im-scrollbar-thumb-hover);
-}
-*::-webkit-scrollbar-corner {
-  background: transparent;
+@media not all and (forced-colors: active) {
+  /* A non-auto scrollbar-color also disables the custom thumb in Chromium. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--im-scrollbar-thumb) transparent;
+    }
+  }
+
+  *::-webkit-scrollbar {
+    width: var(--im-scrollbar-size);
+    height: var(--im-scrollbar-size);
+  }
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background-color: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    min-width: 28px;
+    min-height: 28px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-color: var(--im-scrollbar-thumb);
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--im-scrollbar-thumb-hover);
+  }
+  *::-webkit-scrollbar-thumb:active {
+    background-color: var(--im-scrollbar-thumb-active);
+  }
 }
 
 /* Media selection uses the existing library image-picker control. */

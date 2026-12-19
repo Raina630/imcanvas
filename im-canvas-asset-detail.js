@@ -210,23 +210,38 @@
     const like = make('button'), dislike = make('button'); like.type = dislike.type = 'button';
     like.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7.5A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L13 2a3.1 3.1 0 0 1 2 3.9Z"/></svg>';
     dislike.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2M9 18.1l1-4.1H4.2a2 2 0 0 1-1.9-2.6L4.6 3.9A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L11 22a3.1 3.1 0 0 1-2-3.9Z"/></svg>';
+    const dialog = footer.closest('dialog');
     const form = make('form', 'iad-feedback-form'), uid = 'iad-feedback-' + ++feedbackId;
-    form.id = uid; form.hidden = true; form.setAttribute('aria-label', '点踩原因');
+    const title = make('h3', 'iad-feedback-title', '意见反馈');
+    title.id = uid + '-title';
+    form.id = uid; form.hidden = true; form.setAttribute('aria-labelledby', title.id);
     dislike.setAttribute('aria-controls', uid); dislike.setAttribute('aria-expanded', 'false');
-    const label = make('label', '', '点踩原因'), input = make('textarea');
-    input.id = uid + '-reason'; input.rows = 3; input.maxLength = 500; input.required = true;
-    input.placeholder = '请描述素材存在的问题，帮助我们改进'; label.htmlFor = input.id;
+    const input = make('textarea');
+    input.rows = 3; input.maxLength = 500; input.required = true; input.setAttribute('aria-label', '点踩原因');
+    input.placeholder = '请描述素材存在的问题，帮助我们改进';
     const meta = make('div', 'iad-feedback-meta'), error = make('span', 'iad-feedback-error'), count = make('span', '', '0 / 500');
     error.id = uid + '-error'; error.setAttribute('role', 'alert'); count.id = uid + '-count'; input.setAttribute('aria-describedby', error.id + ' ' + count.id);
     meta.append(error, count);
-    const actions = make('div', 'iad-feedback-actions'), cancel = make('button', '', '取消'), submit = make('button', 'primary', '提交反馈');
-    cancel.type = 'button'; submit.type = 'submit'; submit.disabled = true; actions.append(cancel, submit); form.append(label, input, meta, actions);
+    const actions = make('div', 'iad-feedback-actions'), cancel = make('button', '', '取消'), submit = make('button', 'primary', '提交');
+    cancel.type = 'button'; submit.type = 'submit'; submit.disabled = true; actions.append(cancel, submit); form.append(title, input, meta, actions);
     const render = () => {
       like.setAttribute('aria-pressed', String(feedback?.vote === 'like')); dislike.setAttribute('aria-pressed', String(feedback?.vote === 'dislike'));
       like.title = feedback?.vote === 'like' ? '取消点赞' : '点赞'; dislike.title = feedback?.vote === 'dislike' ? '取消点踩' : '点踩';
       like.setAttribute('aria-label', like.title); dislike.setAttribute('aria-label', dislike.title);
     };
-    const hide = (restoreFocus = true) => { form.hidden = true; dislike.setAttribute('aria-expanded', 'false'); if (restoreFocus) dislike.focus({ preventScroll: true }); };
+    const updateReason = () => {
+      count.textContent = input.value.length + ' / 500';
+      submit.disabled = !input.value.trim();
+      error.textContent = '';
+      input.removeAttribute('aria-invalid');
+    };
+    const hide = () => {
+      form.hidden = true;
+      dislike.setAttribute('aria-expanded', 'false');
+      form.reset();
+      updateReason();
+      dislike.focus({ preventScroll: true });
+    };
     const save = next => {
       try {
         const current = window.IMAccess?.session;
@@ -235,22 +250,91 @@
         feedback = next; message.textContent = ''; render(); return true;
       } catch { message.textContent = '评价保存失败，请重试。'; return false; }
     };
-    like.onclick = () => { hide(false); save(feedback?.vote === 'like' ? null : { vote:'like', reason:'', updatedAt:Date.now() }); };
+    const dismiss = () => {
+      if (save({ vote:'dislike', updatedAt:Date.now() })) hide();
+      else input.focus({ preventScroll: true });
+    };
+    like.onclick = () => save(feedback?.vote === 'like' ? null : { vote:'like', reason:'', updatedAt:Date.now() });
     dislike.onclick = () => {
-      if (feedback?.vote === 'dislike') { hide(false); save(null); return; }
-      if (!form.hidden) { hide(); return; }
+      if (feedback?.vote === 'dislike') { save(null); return; }
       form.hidden = false; dislike.setAttribute('aria-expanded', 'true'); message.textContent = ''; input.focus();
     };
-    input.oninput = () => { count.textContent = input.value.length + ' / 500'; submit.disabled = !input.value.trim(); error.textContent = ''; input.removeAttribute('aria-invalid'); };
-    cancel.onclick = () => hide();
+    input.oninput = updateReason;
+    cancel.onclick = dismiss;
     form.onsubmit = event => {
       event.preventDefault(); const reason = input.value.trim();
       if (!reason) { error.textContent = '请输入点踩原因'; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
       if (save({ vote:'dislike', reason, updatedAt:Date.now() })) hide();
     };
-    footer.closest('dialog').addEventListener('cancel', event => { if (!form.hidden) { event.preventDefault(); hide(); } });
+    dialog.addEventListener('click', event => {
+      if (form.hidden || form.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss();
+    }, true);
+    dialog.addEventListener('cancel', event => {
+      if (form.hidden) return;
+      event.preventDefault();
+      dismiss();
+    });
     group.append(like, dislike); footer.prepend(group); footer.append(form); render();
   }
+  function imageGallery(dialog, images, selectImage) {
+    const gallery = make('div', 'iad-gallery');
+    const strip = make('div', 'iad-strip');
+    const previous = make('button', 'iad-gallery-arrow');
+    const next = make('button', 'iad-gallery-arrow');
+    gallery.setAttribute('role', 'group');
+    gallery.setAttribute('aria-label', '图片缩略图');
+    previous.type = next.type = 'button';
+    previous.hidden = next.hidden = true;
+    previous.setAttribute('aria-label', '上一组图片');
+    next.setAttribute('aria-label', '下一组图片');
+
+    const thumbnails = images.map((image, index) => {
+      const button = make('button');
+      const thumbnail = make('img');
+      button.type = 'button';
+      button.setAttribute('aria-label', '查看图片 ' + (index + 1));
+      button.setAttribute('aria-pressed', String(index === 0));
+      thumbnail.src = image.src;
+      thumbnail.alt = image.name || '';
+      button.append(thumbnail);
+      button.onclick = () => {
+        selectImage(image, index);
+        thumbnails.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      };
+      return button;
+    });
+    strip.append(...thumbnails);
+    gallery.append(previous, strip, next);
+
+    const maxScroll = () => strip.scrollWidth - strip.clientWidth;
+    const updateArrows = () => {
+      const overflow = strip.scrollWidth > gallery.clientWidth;
+      previous.hidden = next.hidden = !overflow;
+      previous.setAttribute('aria-disabled', String(strip.scrollLeft <= 0.5));
+      next.setAttribute('aria-disabled', String(strip.scrollLeft >= maxScroll() - 0.5));
+    };
+    function turnPage(direction) {
+      const [first, second] = thumbnails;
+      const stride = second.offsetLeft - first.offsetLeft;
+      const gap = stride - first.offsetWidth;
+      const pageSize = Math.max(1, Math.floor((strip.clientWidth + gap) / stride)) * stride;
+      const left = strip.scrollLeft;
+      const page = direction < 0 ? Math.ceil((left - 0.5) / pageSize) - 1 : Math.floor((left + 0.5) / pageSize) + 1;
+      strip.scrollLeft = Math.max(0, Math.min(page * pageSize, maxScroll()));
+      updateArrows();
+    }
+    previous.onclick = () => { if (previous.getAttribute('aria-disabled') === 'false') turnPage(-1); };
+    next.onclick = () => { if (next.getAttribute('aria-disabled') === 'false') turnPage(1); };
+    strip.addEventListener('scroll', updateArrows, { passive: true });
+    const observer = new ResizeObserver(updateArrows);
+    observer.observe(gallery);
+    dialog.addEventListener('close', () => observer.disconnect(), { once: true });
+    return gallery;
+  }
+
   function open(host,config){
     const trigger=document.activeElement,d=make('dialog','im-asset-detail');d.setAttribute('aria-label',config.header);if(config.type==='person')d.classList.add('iad-person-detail');const header=make('header','iad-header'),heading=make('h2','',config.header),close=make('button');close.type='button';close.setAttribute('aria-label','关闭详情');const ci=make('img');ci.src=config.type==='person'?'assets/workspace/detail-person-close.svg':'assets/workspace/detail-close.svg';ci.alt='';close.append(ci);close.onclick=()=>d.close();header.append(heading,close);
     const file=config.file||{},images=config.images||[file];let index=0;
@@ -264,7 +348,17 @@
     else if(config.type==='text'){const pre=make('div','iad-text');pre.append(make('strong','',config.title),make('pre','',file.text||file.content||file.description||''));media.append(pre);if(file.blob)file.blob.text().then(t=>pre.querySelector('pre').textContent=t);}
     else if(config.type==='audio')media.append(audio(file.src));
     else if(config.type==='video'){const v=make('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=file.src||'';if(file.poster)v.poster=file.poster;media.append(v);}
-    else {const main=imageView(images[0]);media.append(main);if(images.length>1){media.classList.add('has-gallery');const strip=make('div','iad-strip');images.forEach((f,i)=>{const b=make('button');b.type='button';b.setAttribute('aria-label','查看图片 '+(i+1));b.setAttribute('aria-pressed',String(i===0));const thumb=make('img');thumb.src=f.src;thumb.alt=f.name||'';b.append(thumb);b.onclick=()=>{index=i;main.querySelector('img').src=f.src;[...strip.children].forEach((e,n)=>e.setAttribute('aria-pressed',String(n===i)));};strip.append(b);});media.append(strip);}}
+    else {
+      const main = imageView(images[0]);
+      media.append(main);
+      if (images.length > 1) {
+        media.classList.add('has-gallery');
+        media.append(imageGallery(d, images, (image, selectedIndex) => {
+          index = selectedIndex;
+          main.querySelector('img').src = image.src;
+        }));
+      }
+    }
     const footer = make('footer', 'iad-footer'), message = make('span', 'iad-status'), actions = make('div', 'iad-actions');
     message.setAttribute('role', 'status');
     const download = make('button', 'iad-download'); download.type = 'button';

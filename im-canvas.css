@@ -24,7 +24,7 @@ button:disabled { cursor: not-allowed; opacity: .52; }
 .im-primary:hover { background: var(--im-accent-hover); }
 .im-neutral { background: var(--im-surface); border: 1px solid var(--im-line); }
 .im-neutral:hover { background: var(--im-pane); }
-.im-nav, .im-admin-nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: auto; }
+.im-nav, .im-admin-nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .im-nav { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; padding-bottom: 16px; }
 .im-nav-group { display: grid; gap: 3px; }
 .im-nav-group + .im-nav-group { margin-top: 2px; }

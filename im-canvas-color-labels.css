@@ -12,7 +12,7 @@
   box-shadow: 0 2px 4px #30254008, 0 6px 18px #30254012;
 }
 .canvas-node-color-options {
-  display: flex; align-items: center; gap: 1px; overflow-x: auto; scrollbar-width: auto;
+  display: flex; align-items: center; gap: 1px; overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 .canvas-node-color-options button {

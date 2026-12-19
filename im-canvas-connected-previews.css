@@ -1,7 +1,7 @@
 .im-connected-previews {
   display: flex; flex-wrap: nowrap; align-items: start; gap: 8px; max-width: 100%; min-width: 0;
   margin: 0; padding: 1px 1px 3px; overflow-x: auto; overscroll-behavior-inline: contain;
-  list-style: none; scrollbar-width: auto;
+  list-style: none;
 }
 .im-connected-preview { flex: 0 0 64px; width: 64px; min-width: 0; }
 .im-connected-tile {

@@ -99,6 +99,33 @@
     ...[['casual','日系松弛'],['sport','学院运动'],['moto','摩登机车']].map(([key,name],index)=>({id:'person-'+key,name,type:'person',src:designImage('person-'+key),preview:designImage('person-'+key),photos:{half:'assets/digital-humans/previews/'+name+'.png',views:'assets/digital-humans/three-views/'+name+'.png'},voiceSrc:'assets/digital-humans/'+name+'-音色.mp3',designOrder:9+index,hideTags:true}))
   ].map((item,index)=>({...item,id:'design-public-'+item.id,folder:designFolder,order:index,added:Date.UTC(2026,7,1),createdAt:Date.UTC(2026,7,1),reviewStatus:'published'}));
   const designGroups = [{id:designGroupId,name:'LS8 外观拍摄参考',folder:designFolder,order:0,designOrder:0}];
+  const galleryDemoGroup = {
+    id: 'design-public-ls8-gallery-demo', name: 'LS8 多图预览示例', folder: designFolder, order: 1, designOrder: 0.5
+  };
+  const galleryDemoAssets = [
+    designImage('group-main'),
+    designImage('group-profile'),
+    designImage('road'),
+    'assets/covers-real/ls8-hero.jpg',
+    'assets/covers-real/ls8-side.jpg',
+    'assets/covers-real/ls8-exterior.jpg',
+    'assets/night-batch-examples/ls8-front.jpg',
+    'assets/night-batch-examples/ls8-cockpit.jpg',
+    designImage('interior'),
+    'assets/covers-real/ls8-interior.jpg',
+    designImage('store'),
+    'assets/covers-real/portrait/ls8-review-cover.jpg',
+    'assets/covers-real/portrait/real-ls8-family.jpg',
+    'assets/asset-picker/public-ls8.png',
+    'assets/graphic-mock-cars/ls8-mock-v1.png',
+  ].map((src, order, images) => ({
+    id: `${galleryDemoGroup.id}-${order + 1}`,
+    name: `LS8 多图参考 ${String(order + 1).padStart(2, '0')}.${src.split('.').at(-1)}`,
+    description: order === 0 ? `${images.length} 张 LS8 参考图，用于体验缩略图分组切换。` : '',
+    type: 'image', src, folder: galleryDemoGroup.folder, order,
+    groupId: galleryDemoGroup.id, parentId: order ? `${galleryDemoGroup.id}-1` : '',
+    added: Date.UTC(2026, 7, 1), reviewStatus: 'published', keywords: ['智己LS8', '示例'],
+  }));
   const ls9ShotAssets = [
   {
     "id": "public-ls9-shot-01",
@@ -546,8 +573,8 @@
     (typeof item.content === 'string' && item.content.trim()) ? item : { ...item, description: mockDescription(item) };
   const defaultCatalog = {
     folders: folderSeed,
-    groups: [example.group,...designGroups],
-    assets: [...assetSeed.map(item => item.id === exampleParentId ? { ...item, groupId: exampleGroupId } : item), ...example.children,...designAssets,...ls9ShotAssets].map(withMockDescription),
+    groups: [example.group, ...designGroups, galleryDemoGroup],
+    assets: [...assetSeed.map(item => item.id === exampleParentId ? { ...item, groupId: exampleGroupId } : item), ...example.children,...designAssets,...ls9ShotAssets,...galleryDemoAssets].map(withMockDescription),
   };
   let database;
   const objectURLs = new Map();
@@ -562,7 +589,7 @@
 
   function openLibrary() {
     if (!database) database = new Promise((resolve, reject) => {
-      const opening = indexedDB.open('im-canvas-public-library', 7);
+      const opening = indexedDB.open('im-canvas-public-library', 8);
       opening.onupgradeneeded = event => {
         const db = opening.result;
         const tx = opening.transaction;
@@ -688,6 +715,19 @@
             const lookup = store.get(item.id);
             lookup.onsuccess = () => { if (!lookup.result) store.add(item); };
           }
+        }
+        if (event.oldVersion > 0 && event.oldVersion < 8) {
+          const folder = tx.objectStore('folders').get(galleryDemoGroup.folder);
+          folder.onsuccess = () => {
+            if (!folder.result) return;
+            for (const [name, records] of [['groups', [galleryDemoGroup]], ['assets', galleryDemoAssets]]) {
+              const store = tx.objectStore(name);
+              for (const record of records) {
+                const lookup = store.get(record.id);
+                lookup.onsuccess = () => { if (!lookup.result) store.add(record); };
+              }
+            }
+          };
         }
       };
       opening.onsuccess = () => {
@@ -1350,7 +1390,9 @@
         }
         if (control.dataset.toggleFacet) {
           const key = control.dataset.toggleFacet;
-          setFacetValue(key, control.value, { toggle:!singlePillFacets.has(key) });
+          const single = singlePillFacets.has(key);
+          const value = single && facets.get(key)?.includes(control.value) ? '' : control.value;
+          setFacetValue(key, value, { toggle:!single });
           panel.querySelector('[data-toggle-facet="' + key + '"][value="' + CSS.escape(control.value) + '"]')?.focus();
           return;
         }

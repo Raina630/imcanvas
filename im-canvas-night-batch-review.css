@@ -59,9 +59,13 @@
 .nbr-content[data-editing] .nbr-shots :is(input, textarea, .nbr-prompt-preview):focus-visible { border-color: var(--im-focus); }
 .nbr-description { position: relative; isolation: isolate; border-radius: 3px; }
 .nbr-description:hover, .nbr-description:focus-within { background: var(--im-pane); }
-.nbr-description-display { position: absolute; inset: 0; overflow: auto; padding: 2px; white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; }
+.nbr-description-display {
+  --im-scrollbar-thumb: transparent;
+  --im-scrollbar-thumb-hover: transparent;
+  --im-scrollbar-thumb-active: transparent;
+  position: absolute; inset: 0; overflow: auto; padding: 2px; white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none;
+}
 .nbr-description-display::after { content: "\200b"; } /* Keep a trailing blank line in sync with the textarea. */
-.nbr-description-display::-webkit-scrollbar-thumb { background: transparent; }
 .nbr-asset-reference { position: relative; z-index: 1; color: #007581; cursor: pointer; pointer-events: auto; }
 .nbr-asset-reference:hover, .nbr-asset-reference:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 :root[data-theme="dark"] .nbr-asset-reference { color: #50d8df; }

@@ -14,12 +14,6 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
-::-webkit-scrollbar { width: var(--im-scrollbar-size); height: var(--im-scrollbar-size); }
-::-webkit-scrollbar-track { background: var(--im-scrollbar-track); border-radius: calc(var(--im-scrollbar-size) / 2); }
-::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; background: var(--im-scrollbar-thumb); border: 7px solid var(--im-scrollbar-track); border-radius: calc(var(--im-scrollbar-size) / 2); }
-::-webkit-scrollbar-thumb:hover { background: var(--im-scrollbar-thumb-hover); }
-
-
 #root { display: flex; height: 100vh; height: 100dvh; }
 button, input, textarea { font: inherit; }
 .canvas-editor {

@@ -116,7 +116,7 @@ html:has(.im-asset-detail[open], .iad-destination[open]) { overflow: hidden; }
 .iad-destination-status[data-state=error] { color: #b23549; }
 .iad-destination-status[data-state=success] { color: #217650; }
 .iad-destination-footer { display: flex; justify-content: flex-end; gap: 8px; margin: 0 24px; padding: 20px 0 24px; border-top: 1px solid var(--im-line); }
-.iad-project-menu { position: fixed; z-index: 2; padding: 4px; border: 1px solid var(--im-line); overflow: auto; overscroll-behavior: contain; scrollbar-width: auto; }
+.iad-project-menu { position: fixed; z-index: 2; padding: 4px; border: 1px solid var(--im-line); overflow: auto; overscroll-behavior: contain; }
 .iad-project-menu[hidden], .iad-project-empty[hidden] { display: none; }
 .iad-project-option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 9px 10px; border-radius: var(--im-control-radius); font-size: 13px; line-height: 22px; cursor: pointer; }
 .iad-project-option > svg { width: 18px; height: 18px; color: var(--im-muted); flex: none; }

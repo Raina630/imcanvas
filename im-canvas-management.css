@@ -63,7 +63,7 @@
 .imm-search svg {width: 15px; height: 15px;}
 .imm-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 20px;}
 .imm-grid.imm-people-list {display:block; width:100%;}
-.imm-people-table-wrap {width:100%; overflow:auto; overscroll-behavior-x:contain; scrollbar-width:auto; border:1px solid var(--imm-line); border-radius:11px; background:#fff;}
+.imm-people-table-wrap {width:100%; overflow:auto; overscroll-behavior-x:contain; border:1px solid var(--imm-line); border-radius:11px; background:#fff;}
 .imm-people-table-wrap:focus-visible {outline:2px solid var(--imm-purple); outline-offset:2px;}
 .imm-people-table {width:100%; min-width:1120px; border-collapse:collapse; table-layout:fixed; font-size:13px;}
 .imm-col-name {width:140px;}

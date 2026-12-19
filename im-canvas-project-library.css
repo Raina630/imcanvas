@@ -6,7 +6,7 @@
 .impl-project-menu button:hover,.impl-project-menu button[data-highlighted] { background:var(--im-pane,#f8f7fb); }
 .impl-project-menu button[aria-selected="true"] { background:var(--im-accent-soft); color:var(--im-accent-hover); font-weight:600; }
 .impl-project-option-check { display:grid; flex:none; place-items:center; opacity:0; }
-.impl-project-menu { max-height:var(--im-project-menu-max-height,360px); scrollbar-width:auto; }
+.impl-project-menu { max-height:var(--im-project-menu-max-height,360px); }
 .impl-project-menu button { flex:none; }
 .im-project-library .impl-target-dialog { padding:24px; overflow:visible; background:var(--im-surface); border-color:var(--im-line); }
 .impl-target-dialog .im-lib-dhead { align-items:center; margin-bottom:24px; }
