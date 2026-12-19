@@ -279,17 +279,12 @@
       input.onchange = () => { uploadFiles(input.files, type); input.value = ''; };
       input.setAttribute('aria-label', '上传参考' + names[type]);
       const list = el('div', 'icf-thumbnails');
-      const heading = area.querySelector('h2');
-      const bar = isVideo && type === 'image' ? el('div', 'icf-upload-bar') : heading;
+      const bar = el('span', 'icf-upload-bar');
       if (type === 'image') bar.append(button('icf-link', '剪贴板', pasteImage, 'clipboard'));
-      const add = button('icf-add', '添加参考' + names[type], () => input.click(), isVideo ? 'plus' : 'upload', true);
-      if (isVideo) {
-        bar.append(button('icf-link', '上传', () => input.click(), 'upload'));
-        if (bar !== heading) area.append(bar);
-      } else {
-        add.append('上传');
-        area.append(add);
-      }
+      const chooseFiles = () => input.click();
+      bar.append(button('icf-link', '上传', chooseFiles, 'upload'));
+      area.querySelector('h2').append(bar);
+      const add = button('icf-add', '添加参考' + names[type], chooseFiles, 'plus', true);
       area.append(list, input);
       area.ondragover = event => { event.preventDefault(); area.classList.add('icf-dragging'); };
       area.ondragleave = event => { if (!area.contains(event.relatedTarget)) area.classList.remove('icf-dragging'); };
@@ -321,7 +316,7 @@
           }, 'close', true));
           list.append(item);
         }
-        if (isVideo) list.append(add);
+        list.append(add);
       }
     }
     const modelSection = section('模型');
