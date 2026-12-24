@@ -1,26 +1,48 @@
 import { useEffect, useMemo, useState } from 'react';
-import { assetSourceGroup, indexPublicMentionCatalog } from './im-canvas-asset-directory.js';
+import { assetSourceGroup, indexPublicMentionCatalog, publicAssetTabs } from './im-canvas-asset-directory.js';
 export { assetSourceGroup, filterAssetMentions, resolveMentionDirectoryPath, searchAssetMentions } from './im-canvas-asset-directory.js';
 
 const sampleFolder = { id: 'shared-samples', name: '共享示例素材', children: [] };
 const myPeopleFolder = { id: 'personal-people', name: '我的数字人', children: [] };
-const publicPeopleFolder = { id: '__public_people__', name: '公共数字人', children: [] };
 const projectFolderId = id => 'project:' + id;
-const publicMentionExamples = new Map([
-  ['public-general-ls8-hero', ['assets/covers-real/ls8-hero.jpg', 'public-ls8.png']],
-  ['public-general-ls9-hero', ['assets/covers-real/ls9-hero.jpg', 'public-ls9.png']],
-  ['design-public-road', ['assets/public-design/road.png', 'public-road.png']],
-  ['design-public-night-audio', []],
-  ['design-public-road-prompt', []],
-].map(([id, [media, thumbnail]], order) => [id, { media, thumbnail, order }]));
 
 export function assetMentionKey({ source, projectId, id }) {
   return JSON.stringify([source, projectId || '', id]);
 }
 
-// Documents store the library identity. Preview URLs and file contents belong to the live catalog.
-export function toAssetReference({ source, projectId, id, type, name }) {
-  return { source, id, type, name, ...(source === 'project' && { projectId }) };
+// Resolve the original file at click time. Mention rows only carry a thumbnail
+// or text excerpt, and a series cover contains at most three images.
+export function referenceDetailFile(item, { publicFiles, projectFiles, samples, projects, generalCards }, reference = item) {
+  const connected = item.source === 'canvas-node';
+  const ref = connected ? item.media : item;
+  if (ref?.source === 'public-group') {
+    const group = publicFiles.get(ref.id);
+    if (!group?.groupId) return null;
+    const members = Array.from(publicFiles.values()).filter(file => file.generalInfo?.group?.id === group.groupId);
+    const series = generalCards(members).find(card => card.images && card.id === group.groupId);
+    return series ? { ...series.file, groupImages:series.images, detailSource:'public' } : null;
+  }
+  if ((ref?.source === 'public' && reference.sourceGroup !== 'mine') || ref?.source === 'public-person') {
+    const file = publicFiles.get(ref.id);
+    return file ? { ...file, detailSource:'public' } : null;
+  }
+  if (connected) return item;
+  const key = assetMentionKey(item);
+  const file = projectFiles.find(file => file.key === key) ||
+    (item.source === 'sample' && samples.find(sample => sample.id === item.id));
+  if (file) {
+    const canvasId = file.demoCanvasId || file.canvasIds?.[0] || item.projectId;
+    return { ...file, detailSource:'project', detailCanvas:projects.find(project => project.id === canvasId)?.title };
+  }
+  if (!item.src && !item.blob && !item.text) return null;
+  return { ...item, assetType:item.type, ref:toAssetReference(item), detailSource:'project' };
+}
+
+// A public item reused on a canvas keeps its public ID in both pickers.
+// Only that ambiguous case needs the selected library stored alongside the ID.
+export function toAssetReference({ source, projectId, id, type, name, sourceGroup }) {
+  return { source, id, type, name, ...(source === 'project' && { projectId }),
+    ...(source === 'public' && sourceGroup === 'mine' && { sourceGroup }) };
 }
 
 export function assetDisplayName(name = '') {
@@ -61,38 +83,28 @@ function mediaType(file) {
   return window.IMCanvasProjectFiles.isTextAsset(file) ? 'text' : window.IMLibrary.fileType(file);
 }
 
-function readPeople() {
-  const people = window.IMManagement;
-  const from = (records, source, library, folder) => records.map(person => row({
-    source, id: person.id, name: person.name, type: 'person', src: person.face,
-    referenceFacets: { format:['数字人'] }, folderIds: [folder.id], detail: [library + ' / ' + folder.name, person.voice].filter(Boolean).join(' · '),
-  }));
-  const published = (!window.IMAccess?.can || window.IMAccess.can('library.view.people'))
-    ? from(people.readPeople({ activeOnly: true }), 'public-person', '公共素材', publicPeopleFolder) : [];
+function readPersonalPeople() {
   try {
-    return [...from(people.readMyPeople(), 'personal-person', '我的素材', myPeopleFolder), ...published];
+    return window.IMManagement.readMyPeople().map(person => row({
+      source:'personal-person', id:person.id, name:person.name, type:'person', src:person.face,
+      referenceFacets:{ format:['数字人'] }, folderIds:[myPeopleFolder.id],
+      detail:['我的素材 / ' + myPeopleFolder.name, person.voice].filter(Boolean).join(' · '),
+    }));
   } catch {
-    return published;
+    return [];
   }
 }
 
 export function useAssetMentionCatalog(projects, publicAssetCatalog, currentProjectId) {
   const scope = JSON.stringify(projects.map(({ id, title }) => [id, title]));
   const [inventory, setInventory] = useState(null);
-  const [people, setPeople] = useState(readPeople);
+  const [people, setPeople] = useState(readPersonalPeople);
   const shared = useMemo(() => {
     const catalog = indexPublicMentionCatalog(publicAssetCatalog);
-    const peopleRoots = new Set(catalog.directories.filter(folder => /数字人/.test(folder.name)).map(folder => folder.id));
-    return { directories: [...catalog.directories.filter(folder => !peopleRoots.has(folder.id)), publicPeopleFolder],
-      items: catalog.items.map(file => {
-        const example = publicMentionExamples.get(file.id);
-        return row({ ...file,
-          folderIds: peopleRoots.has(file.folderIds?.[0]) ? [publicPeopleFolder.id, ...file.folderIds.slice(1)] : file.folderIds,
-          type: file.type === 'group' ? 'group' : mediaType(file),
-          mentionOrder: example?.order,
-          mentionThumbnail: example?.thumbnail && (file.poster || file.src) === example.media
-            ? 'assets/asset-picker/' + example.thumbnail : undefined });
-      }) };
+    return {
+      directories: publicAssetTabs(publicAssetCatalog).map(([id, name]) => ({ id, name, children:[] })),
+      items: catalog.items.map(file => row({ ...file, type:file.type === 'group' ? 'group' : mediaType(file) })),
+    };
   }, [publicAssetCatalog]);
   const samples = useMemo(() => window.IMCanvasProjectFiles.samples.map(file => row({
     source: 'sample', id: file.id, name: file.name, type: mediaType(file), src: file.src, poster: file.poster, ...(file.text && { text:file.text, excerpt:file.text.slice(0,160) }),
@@ -105,9 +117,9 @@ export function useAssetMentionCatalog(projects, publicAssetCatalog, currentProj
   ], [scope, samples]);
 
   useEffect(() => {
-    function refresh() { setPeople(readPeople()); }
+    function refresh() { setPeople(readPersonalPeople()); }
     const onStorage = ({ key }) => {
-      if (!key || key === 'imCanvas.publicPeople.v1' || key.startsWith('imCanvas.personalPeople.v1:')) refresh();
+      if (!key || key.startsWith('imCanvas.personalPeople.v1:')) refresh();
     };
     window.addEventListener('im-permissions-changed', refresh);
     window.addEventListener('storage', onStorage);

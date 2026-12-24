@@ -1,6 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useContext, useEffect, useId, useRef, useState } from 'react';
 import { Check, FileText, FileAudio, Film, Image as ImageIcon, Plus, Upload, UserRound, X } from 'lucide-react';
-import { AssetPreviewPopover } from './im-canvas-asset-mentions.jsx';
+import { AssetMentionCatalogStatus } from './im-canvas-asset-mentions.jsx';
 import { supportsAssetReference } from './im-canvas-asset-match.js';
 import { ReferenceThumbnail } from './im-canvas-connected-previews.jsx';
 
@@ -70,8 +70,8 @@ function Thumb({ item, mention = false }) {
     setLocal(url);
     return () => URL.revokeObjectURL(url);
   }, [item.blob, item.type]);
-  const src = item.type === 'video' ? item.poster : item.type === 'image' || item.type === 'person' ? item.src || local : '';
-  const Glyph = icons[item.type];
+  const src = item.type === 'video' ? item.poster : item.type === 'group' ? item.coverSrc || item.src : item.type === 'image' || item.type === 'person' ? item.src || local : '';
+  const Glyph = icons[item.type] || ImageIcon;
   return <span className={mention ? 'im-mention-thumb is-' + item.type : 'im-ref-thumb'}>
     {src ? <img src={src} alt="" loading="lazy" /> : <Glyph size={18} aria-hidden="true" />}
   </span>;
@@ -85,7 +85,7 @@ function referencePreview(item, previewItems, publicFiles) {
 }
 
 export function NodeReferenceChips({ node, connectedItems = [], previewItems = [], publicFiles, onChange, thumbnailOnly = false, mentions = noReferences, onRemoveMention }) {
-  const [preview, setPreview] = useState(null);
+  const { onPreviewReference } = useContext(AssetMentionCatalogStatus);
   const refs = node.references || noReferences;
   const items = new Map(refs.filter(ref => !connectedItems.some(item => item.id === ref.nodeId)).map(ref => [keyOf(ref), ref]));
   const explicitKeys = new Set(items.keys());
@@ -97,8 +97,7 @@ export function NodeReferenceChips({ node, connectedItems = [], previewItems = [
     if (!items.has(key) && !connectedItems.some(item => item.media && keyOf(item.media) === key)) items.set(key, mention);
   }
   if (!items.size) return null;
-  return <>
-    <div className={"canvas-node-reference-chips" + (thumbnailOnly ? " is-thumbnail" : "")} role="group" aria-label="参考素材">
+  return <div className={"canvas-node-reference-chips" + (thumbnailOnly ? " is-thumbnail" : "")} role="group" aria-label="参考素材">
       {[...items.values()].map(item => {
         const key = keyOf(item), previewFile = referencePreview(item, previewItems, publicFiles);
         const Glyph = icons[item.type] || ImageIcon;
@@ -106,7 +105,7 @@ export function NodeReferenceChips({ node, connectedItems = [], previewItems = [
         return <span className="im-mention-chip canvas-node-reference-chip" key={key} title={item.name}>
           <button type="button" className="canvas-node-reference-preview" aria-label={'预览引用：' + item.name} title="预览素材"
             aria-haspopup={previewFile ? 'dialog' : undefined} disabled={!previewFile}
-            onClick={event => setPreview({ item:previewFile, anchor:event.currentTarget })}>
+            onClick={() => onPreviewReference(previewFile, item)}>
             {thumbnailOnly ? <ReferenceThumbnail item={thumbItem} /> : previewFile
               ? <Thumb item={thumbItem} mention /> : <span className={'im-mention-thumb is-' + item.type}><Glyph size={18} aria-hidden="true" /></span>}
             <span className="im-mention-chip-copy"><span className="im-mention-chip-name">{item.name}</span></span>
@@ -117,9 +116,7 @@ export function NodeReferenceChips({ node, connectedItems = [], previewItems = [
           </button>}
         </span>;
       })}
-    </div>
-    {preview && <AssetPreviewPopover item={preview.item} anchor={preview.anchor} onClose={() => setPreview(null)} />}
-  </>;
+    </div>;
 }
 
 function Picker({ node, projects, publicFiles, firstTab, onPick, onUploadFiles, onDismiss }) {
@@ -149,11 +146,10 @@ function Picker({ node, projects, publicFiles, firstTab, onPick, onUploadFiles, 
     items = Array.from(publicFiles.values(), file => ({ ...file, source: 'public', type: fileType(file) }));
   } else if (tab === 'people') {
     try {
-      const people = window.IMManagement;
-      const wrap = (person, source) => ({ source, id: person.id, name: person.name, type: 'person', src: person.face,
-        detail: [source === 'personal-person' ? '我的数字人' : '公共数字人', person.voice].filter(Boolean).join(' · ') });
-      items = [...people.readMyPeople().map(p => wrap(p, 'personal-person')),
-        ...people.readPeople({ activeOnly:true }).map(p => wrap(p, 'public-person'))];
+      items = window.IMManagement.readMyPeople().map(person => ({
+        source:'personal-person', id:person.id, name:person.name, type:'person', src:person.face,
+        detail:['我的数字人', person.voice].filter(Boolean).join(' · '),
+      }));
     } catch { loadError = '数字人读取失败，请重新打开列表。'; }
   }
   const needle = query.trim().toLowerCase();
@@ -220,7 +216,7 @@ export function MatchAssetsButton({ onMatchAssets, matchingAssets = false, disab
 
 export function NodeReferences({ node, connectedItems = [], projectId, projects = [], publicFiles, previewItems = [], onUpload, onChange, onOpenLibrary, activeLibrary, onMatchAssets, matchingAssets, showChips = true, librarySources = ['project'], addLabel = '添加素材', addIcon, className = '', children }) {
   const [picker, setPicker] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const { onPreviewReference } = useContext(AssetMentionCatalogStatus);
   const refs = node.references || noReferences;
   const latest = useRef(refs);
   latest.current = refs;
@@ -259,7 +255,7 @@ export function NodeReferences({ node, connectedItems = [], projectId, projects 
       const previewFile = referencePreview(item, previewItems, publicFiles);
       return <span className="im-ref-chip" key={keyOf(item)} title={item.name}>
         {previewFile ? <button type="button" className="im-ref-chip-preview" aria-label={'预览引用：' + item.name} title="预览素材" aria-haspopup="dialog"
-          onClick={event => setPreview({ item:previewFile, anchor:event.currentTarget })}><Glyph size={13} aria-hidden="true" /><span>{item.name}</span></button> : <>
+          onClick={() => onPreviewReference(previewFile, item)}><Glyph size={13} aria-hidden="true" /><span>{item.name}</span></button> : <>
           <Glyph size={13} aria-hidden="true" /><span>{item.name}</span></>}
         <button type="button" className="im-ref-chip-remove" aria-label={'移除引用：' + item.name} onClick={() => onChange(refs.filter(ref => keyOf(ref) !== keyOf(item)))}>
           <X size={12} /></button></span>;
@@ -271,6 +267,5 @@ export function NodeReferences({ node, connectedItems = [], projectId, projects 
         if (!Array.isArray(ids) || ids.length !== files.length) throw new Error('上传失败');
         add(files.map((file, i) => ({ source:'project', projectId, id:ids[i], type:fileType(file), name:file.name })));
       }} />}
-    {preview && <AssetPreviewPopover item={preview.item} anchor={preview.anchor} onClose={() => setPreview(null)} />}
   </div>;
 }

@@ -31,7 +31,7 @@
     ['loadedmetadata','durationchange','timeupdate','seeked','play','pause','ended','emptied'].forEach(ev=>player.addEventListener(ev,update));controls.append(now,play,end);panel.append(player,wave,controls);return panel;
   }
   let destinationId = 0;
-  function add(file) {
+  function add(file, series, seriesTitle) {
     if (document.querySelector('.iad-destination[open]')) return;
     const api = window.IMCanvasProjectFiles, trigger = document.activeElement;
     const d = make('dialog', 'iad-destination'), uid = 'iad-target-' + ++destinationId;
@@ -45,7 +45,7 @@
     const description = make('p', 'iad-destination-description', '选择一个画布，保存素材以便后续创作。');
     const asset = make('div', 'iad-destination-asset');
     asset.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
-    asset.append(make('span', '', file.name || '当前素材'));
+    asset.append(make('span', '', series ? (seriesTitle || file.name) + '（共 ' + series.length + ' 张）' : file.name || '当前素材'));
     const field = make('div', 'iad-destination-field'), label = make('label', '', '目标画布');
     const control = make('div', 'iad-project-control'), input = make('input'), toggle = make('button', 'iad-project-toggle');
     input.id = uid; input.type = 'text'; input.placeholder = '请选择画布'; input.autocomplete = 'off';
@@ -150,12 +150,16 @@
           if (!Array.isArray(current) || !current.some(p => p.id === target.id && !p.deletedAt)) throw new Error('目标画布已删除，请关闭弹窗后重新选择。');
         };
         checkTarget();
-        let blob = file.blob;
-        if (!blob && (file.text != null || file.content != null)) blob = new Blob([file.text ?? file.content], { type: 'text/plain' });
-        if (!blob) { const response = await fetch(file.src); if (!response.ok) throw new Error('素材读取失败，请重试。'); blob = await response.blob(); }
-        checkTarget(); await api.add(target.id, [new File([blob], file.name || '素材', { type: blob.type })]);
+        if (series) {
+          api.queuePublicSeries(target.id, series);
+        } else {
+          let blob = file.blob;
+          if (!blob && file.type !== 'image' && file.type !== 'video' && (file.text != null || file.content != null)) blob = new Blob([file.text ?? file.content], { type: 'text/plain' });
+          if (!blob) { const response = await fetch(file.src); if (!response.ok) throw new Error('素材读取失败，请重试。'); blob = await response.blob(); }
+          checkTarget(); await api.add(target.id, [new File([blob], file.name || '素材', { type: blob.type })]);
+        }
         saved = true; submit.textContent = '已添加'; cancel.textContent = '完成';
-        status.textContent = '已添加到「' + (target.title || '未命名画布') + '」'; status.dataset.state = 'success';
+        status.textContent = (series ? '已添加 ' + series.length + ' 张图片到「' : '已添加到「') + (target.title || '未命名画布') + '」'; status.dataset.state = 'success';
       } catch (error) {
         status.textContent = error.name === 'QuotaExceededError' ? '本地空间不足，请清理后重试。' : error.message || '添加失败，请重试。';
         status.dataset.state = 'error'; submit.textContent = '重新添加'; submit.disabled = false;
@@ -211,26 +215,38 @@
     like.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7.5A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L13 2a3.1 3.1 0 0 1 2 3.9Z"/></svg>';
     dislike.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2M9 18.1l1-4.1H4.2a2 2 0 0 1-1.9-2.6L4.6 3.9A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L11 22a3.1 3.1 0 0 1-2-3.9Z"/></svg>';
     const dialog = footer.closest('dialog');
+    const toast = make('div', 'iad-feedback-toast');
+    toast.setAttribute('role', 'status');
+    let toastTimer;
+    const clearToast = () => {
+      clearTimeout(toastTimer);
+      toast.textContent = '';
+    };
+    dialog.append(toast);
+    dialog.addEventListener('close', clearToast, { once:true });
     const form = make('form', 'iad-feedback-form'), uid = 'iad-feedback-' + ++feedbackId;
+    const header = make('div', 'iad-feedback-head');
     const title = make('h3', 'iad-feedback-title', '意见反馈');
     title.id = uid + '-title';
+    const close = make('button', 'iad-feedback-close');
+    close.type = 'button'; close.setAttribute('aria-label', '关闭意见反馈');
+    header.append(title, close);
     form.id = uid; form.hidden = true; form.setAttribute('aria-labelledby', title.id);
     dislike.setAttribute('aria-controls', uid); dislike.setAttribute('aria-expanded', 'false');
     const input = make('textarea');
     input.rows = 3; input.maxLength = 500; input.required = true; input.setAttribute('aria-label', '点踩原因');
     input.placeholder = '请描述素材存在的问题，帮助我们改进';
-    const meta = make('div', 'iad-feedback-meta'), error = make('span', 'iad-feedback-error'), count = make('span', '', '0 / 500');
-    error.id = uid + '-error'; error.setAttribute('role', 'alert'); count.id = uid + '-count'; input.setAttribute('aria-describedby', error.id + ' ' + count.id);
-    meta.append(error, count);
-    const actions = make('div', 'iad-feedback-actions'), cancel = make('button', '', '取消'), submit = make('button', 'primary', '提交');
-    cancel.type = 'button'; submit.type = 'submit'; submit.disabled = true; actions.append(cancel, submit); form.append(title, input, meta, actions);
+    const error = make('span', 'iad-feedback-error');
+    error.id = uid + '-error'; error.setAttribute('role', 'alert'); input.setAttribute('aria-describedby', error.id);
+    const actions = make('div', 'iad-feedback-actions'), submit = make('button', 'primary', '提交');
+    submit.type = 'submit'; submit.disabled = true;
+    actions.append(submit); form.append(header, input, error, actions);
     const render = () => {
       like.setAttribute('aria-pressed', String(feedback?.vote === 'like')); dislike.setAttribute('aria-pressed', String(feedback?.vote === 'dislike'));
       like.title = feedback?.vote === 'like' ? '取消点赞' : '点赞'; dislike.title = feedback?.vote === 'dislike' ? '取消点踩' : '点踩';
       like.setAttribute('aria-label', like.title); dislike.setAttribute('aria-label', dislike.title);
     };
     const updateReason = () => {
-      count.textContent = input.value.length + ' / 500';
       submit.disabled = !input.value.trim();
       error.textContent = '';
       input.removeAttribute('aria-invalid');
@@ -243,6 +259,7 @@
       dislike.focus({ preventScroll: true });
     };
     const save = next => {
+      clearToast();
       try {
         const current = window.IMAccess?.session;
         if (account !== (current?.mode || 'local') + ':' + (current?.profile?.id || 'demo')) throw Error('account changed');
@@ -250,36 +267,143 @@
         feedback = next; message.textContent = ''; render(); return true;
       } catch { message.textContent = '评价保存失败，请重试。'; return false; }
     };
-    const dismiss = () => {
-      if (save({ vote:'dislike', updatedAt:Date.now() })) hide();
-      else input.focus({ preventScroll: true });
-    };
     like.onclick = () => save(feedback?.vote === 'like' ? null : { vote:'like', reason:'', updatedAt:Date.now() });
     dislike.onclick = () => {
       if (feedback?.vote === 'dislike') { save(null); return; }
-      form.hidden = false; dislike.setAttribute('aria-expanded', 'true'); message.textContent = ''; input.focus();
+      if (!save({ vote:'dislike', reason:'', updatedAt:Date.now() })) return;
+      form.hidden = false; dislike.setAttribute('aria-expanded', 'true'); input.focus();
     };
     input.oninput = updateReason;
-    cancel.onclick = dismiss;
+    close.onclick = hide;
     form.onsubmit = event => {
       event.preventDefault(); const reason = input.value.trim();
       if (!reason) { error.textContent = '请输入点踩原因'; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
-      if (save({ vote:'dislike', reason, updatedAt:Date.now() })) hide();
+      if (!save({ ...feedback, reason, updatedAt:Date.now() })) return;
+      hide();
+      toast.textContent = '提交成功';
+      toastTimer = setTimeout(clearToast, 2000);
     };
     dialog.addEventListener('click', event => {
       if (form.hidden || form.contains(event.target)) return;
+      hide();
+      if (group.contains(event.target)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      dismiss();
     }, true);
     dialog.addEventListener('cancel', event => {
       if (form.hidden) return;
       event.preventDefault();
-      dismiss();
+      hide();
     });
     group.append(like, dislike); footer.prepend(group); footer.append(form); render();
   }
-  function imageGallery(dialog, images, selectImage) {
+  // Same series tabs and thumbnail navigation as AI-Mixcut im/detail.js.
+  // Browsing a series is independent of permission to change its members.
+  let seriesId = 0;
+  function seriesLayout(details, images, show, clearSelection) {
+    const id = 'iad-series-' + ++seriesId;
+    const bar = make('div','iad-series-bar');
+    const tabs = make('div','iad-series-tabs');
+    const count = make('span','iad-series-count');
+    const pager = make('div','iad-image-pager');
+    const previous = make('button','iad-gallery-arrow');
+    const position = make('span');
+    const next = make('button','iad-gallery-arrow');
+    details.classList.add('iad-series-details');
+    details.removeAttribute('tabindex');
+    tabs.setAttribute('role','tablist');
+    tabs.setAttribute('aria-label','素材信息');
+    previous.type = next.type = 'button';
+    previous.setAttribute('aria-label','上一张图片');
+    next.setAttribute('aria-label','下一张图片');
+    position.setAttribute('aria-live','polite');
+    pager.append(previous, position, next);
+    bar.append(tabs, count, pager);
+    details.replaceChildren(bar);
+
+    function makePanel(name, label, panelClass, rowsClass) {
+      const tab = make('button','',label);
+      const panel = make('section',panelClass);
+      const intro = make('div','iad-series-intro');
+      const rows = make('dl','iad-rows ' + rowsClass);
+      panel.id = id + '-' + name;
+      panel.setAttribute('role','tabpanel');
+      tab.type = 'button';
+      tab.id = panel.id + '-tab';
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',panel.id);
+      panel.setAttribute('aria-labelledby',tab.id);
+      panel.append(intro, make('hr'), rows);
+      tabs.append(tab);
+      details.append(panel);
+      return {tab, panel, intro, rows};
+    }
+    const series = makePanel('series', '系列信息', 'iad-series-overview', 'iad-shared-rows');
+    const image = makePanel('image', '图片信息', 'iad-image-details', 'iad-current');
+    let currentIndex = 0;
+    let seriesScroll = 0;
+
+    function activate(active) {
+      for (const {tab, panel} of [series, image]) {
+        const selected = active.tab === tab;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panel.hidden = !selected;
+      }
+      count.hidden = active === image;
+      pager.hidden = active === series;
+    }
+    function navigate(active) {
+      if (!active.panel.hidden) return;
+      // On narrow screens the preview and details share the body scroller.
+      const scroller = getComputedStyle(details).overflowY === 'visible'
+        ? details.closest('.iad-body') : details;
+      if (active === image) seriesScroll = scroller.scrollTop;
+      activate(active);
+      scroller.scrollTop = active === image ? 0 : seriesScroll;
+    }
+    function openSeries() {
+      clearSelection();
+      navigate(series);
+      series.tab.focus({preventScroll:true});
+    }
+    series.tab.onclick = openSeries;
+    image.tab.onclick = () => {
+      if (!image.panel.hidden) return;
+      show(currentIndex);
+      navigate(image);
+    };
+    tabs.onkeydown = event => {
+      let target;
+      if (event.key === 'Home') target = series.tab;
+      else if (event.key === 'End') target = image.tab;
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        target = event.target === series.tab ? image.tab : series.tab;
+      } else return;
+      event.preventDefault(); event.stopPropagation();
+      target.focus({preventScroll:true});
+      target.click();
+    };
+    previous.onclick = () => { if (currentIndex > 0) show(currentIndex - 1); };
+    next.onclick = () => { if (currentIndex + 1 < images.length) show(currentIndex + 1); };
+    function update(index) {
+      currentIndex = index;
+      count.textContent = '共 ' + images.length + ' 张';
+      position.textContent = (index + 1) + ' / ' + images.length;
+      previous.disabled = index === 0;
+      next.disabled = index === images.length - 1;
+      previous.setAttribute('aria-disabled',String(previous.disabled));
+      next.setAttribute('aria-disabled',String(next.disabled));
+    }
+    activate(series);
+    update(0);
+    return {
+      intro:series.intro, shared:series.rows, imageIntro:image.intro, current:image.rows,
+      update, openSeries, openImage:() => navigate(image)
+    };
+  }
+
+  function imageGallery(dialog, images, layout, selectImage) {
     const gallery = make('div', 'iad-gallery');
     const strip = make('div', 'iad-strip');
     const previous = make('button', 'iad-gallery-arrow');
@@ -291,22 +415,36 @@
     previous.setAttribute('aria-label', '上一组图片');
     next.setAttribute('aria-label', '下一组图片');
 
-    const thumbnails = images.map((image, index) => {
+    // Series info keeps the current preview without selecting a thumbnail.
+    let selectedIndex = layout ? -1 : 0;
+    const thumbnails = [];
+    function select(index) {
+      if (selectedIndex !== index) {
+        thumbnails[selectedIndex]?.setAttribute('aria-pressed', 'false');
+        selectedIndex = index;
+        thumbnails[index].setAttribute('aria-pressed', 'true');
+        selectImage(images[index], index);
+      }
+    }
+    function addThumbnail(image) {
+      const index = thumbnails.length;
       const button = make('button');
       const thumbnail = make('img');
       button.type = 'button';
       button.setAttribute('aria-label', '查看图片 ' + (index + 1));
-      button.setAttribute('aria-pressed', String(index === 0));
+      button.setAttribute('aria-pressed', String(index === selectedIndex));
       thumbnail.src = image.src;
-      thumbnail.alt = image.name || '';
+      thumbnail.alt = image.materialName || image.name || '';
       button.append(thumbnail);
       button.onclick = () => {
-        selectImage(image, index);
-        thumbnails.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        if (layout && index === selectedIndex) return layout.openSeries();
+        select(index);
+        layout?.openImage();
       };
-      return button;
-    });
-    strip.append(...thumbnails);
+      thumbnails.push(button);
+      strip.append(button);
+    }
+    images.forEach(addThumbnail);
     gallery.append(previous, strip, next);
 
     const maxScroll = () => strip.scrollWidth - strip.clientWidth;
@@ -318,6 +456,7 @@
     };
     function turnPage(direction) {
       const [first, second] = thumbnails;
+      if (!second) return;
       const stride = second.offsetLeft - first.offsetLeft;
       const gap = stride - first.offsetWidth;
       const pageSize = Math.max(1, Math.floor((strip.clientWidth + gap) / stride)) * stride;
@@ -332,7 +471,53 @@
     const observer = new ResizeObserver(updateArrows);
     observer.observe(gallery);
     dialog.addEventListener('close', () => observer.disconnect(), { once: true });
-    return gallery;
+    return {
+      element:gallery,
+      clearSelection() {
+        thumbnails[selectedIndex]?.setAttribute('aria-pressed', 'false');
+        selectedIndex = -1;
+      },
+      show(index) {
+        const button = thumbnails[index];
+        select(index);
+        // Move only the thumbnail strip. The user may be reading below the preview.
+        const item = button.getBoundingClientRect(), bounds = strip.getBoundingClientRect();
+        if (item.left < bounds.left) strip.scrollLeft += item.left - bounds.left;
+        else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
+      },
+    };
+  }
+
+  function saveDownload(name, blob, src) {
+    const link = make('a');
+    link.download = name;
+    link.href = blob ? URL.createObjectURL(blob) : src;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    if (blob) setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+
+  async function downloadSeries(images, title) {
+    const { createGraphicZip, safeGraphicFilename } = await import('./im-canvas-graphic-export.js');
+    const used = new Set();
+    const entries = await Promise.all(images.map(async (image, index) => {
+      const filename = safeGraphicFilename(image.name || '图片' + (index + 1));
+      const stem = filename.replace(/\.[^.]+$/, '');
+      let name = filename;
+      for (let n = 2; used.has(name); n++) name = stem + ' (' + n + ')' + filename.slice(stem.length);
+      used.add(name);
+      let blob = image.blob;
+      if (!blob) {
+        if (!image.src) throw Error(name);
+        const response = await fetch(image.src);
+        if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error(name);
+        blob = await response.blob();
+      }
+      if (!blob.size) throw Error(name);
+      return { name, blob };
+    }));
+    saveDownload(safeGraphicFilename(title) + '-' + entries.length + '项.zip', await createGraphicZip(entries));
   }
 
   function open(host,config){
@@ -340,9 +525,37 @@
     const file=config.file||{},images=config.images||[file];let index=0;
     const publicAsset = config.publicAsset ?? /^公共素材(?:\s|\/|$)/u.test(config.header || '');
     const body=make('div','iad-body'),media=make('div','iad-media'),details=make('section','iad-details'),title=make('h3','',config.title),rows=make('dl','iad-rows');details.append(title);
-    if (publicAsset && config.type === 'video') details.append(make('p','iad-description',config.description || file.description || '—'));
-    else if (config.description) details.append(make('p','iad-description',config.description));
-    details.append(make('hr'));for(const [label,value] of config.rows||[]){const row=make('div');row.append(make('dt','',label),make('dd','',Array.isArray(value)?value.join(' / '):value||'—'));rows.append(row);}details.append(rows);
+    let gallery;
+    const layout = config.imageInfo
+      ? seriesLayout(details, images, selected => gallery.show(selected), () => gallery.clearSelection()) : null;
+    function fillRows(list, entries) {
+      list.replaceChildren();
+      for (const [label,value] of entries || []) {
+        const row = make('div');
+        const text = Array.isArray(value) ? value.filter(Boolean).join(config.general ? '、' : ' / ') : value;
+        row.append(make('dt','',label), make('dd','',text || (config.general ? '-' : '—')));
+        list.append(row);
+      }
+    }
+    function fillPanel(intro, list, info) {
+      intro.replaceChildren(make('h3','',info.title), make('p','iad-description',info.description || '-'));
+      fillRows(list,info.rows);
+    }
+    if (config.general) {
+      d.classList.add('iad-general');
+      details.setAttribute('aria-label','素材信息');
+    }
+    if (layout) {
+      fillPanel(layout.intro,layout.shared,config);
+      fillPanel(layout.imageIntro,layout.current,config.imageInfo(images[0]));
+    } else {
+      if (config.general) details.tabIndex = 0;
+      const description = config.general ? config.description || '-' :
+        config.description || (publicAsset && config.type === 'video' ? file.description || '—' : '');
+      if (description) details.append(make('p','iad-description',description));
+      fillRows(rows, config.rows);
+      details.append(make('hr'),rows);
+    }
     function imageView(f){const b=make('button','iad-image');b.type='button';b.setAttribute('aria-label','放大查看图片');const img=make('img');img.src=f.src||'';img.alt=f.name||config.title;b.append(img);b.onclick=()=>openImageFullscreen({src:img.src,name:img.alt});img.onload=()=>config.onDimensions?.(img.naturalWidth,img.naturalHeight,rows);return b;}
     if(config.type==='person'){const photos=make('div','iad-person-photos');[file.preview||file.photos?.half||file.src||file.face,file.photos?.views||file.views].filter(Boolean).forEach(src=>photos.append(imageView({src,name:config.title})));media.append(photos,audio(file.voiceSrc,{playIcon:'assets/workspace/detail-person-play.svg'}));}
     else if(config.type==='text'){const pre=make('div','iad-text');pre.append(make('strong','',config.title),make('pre','',file.text||file.content||file.description||''));media.append(pre);if(file.blob)file.blob.text().then(t=>pre.querySelector('pre').textContent=t);}
@@ -351,25 +564,57 @@
     else {
       const main = imageView(images[0]);
       media.append(main);
-      if (images.length > 1) {
+      if (images.length > 1 || layout) {
         media.classList.add('has-gallery');
-        media.append(imageGallery(d, images, (image, selectedIndex) => {
+        gallery = imageGallery(d, images, layout, (image, selectedIndex) => {
           index = selectedIndex;
-          main.querySelector('img').src = image.src;
-        }));
+          const img = main.querySelector('img');
+          img.src = image.src;
+          img.alt = image.name || config.title;
+          if (layout) {
+            fillPanel(layout.imageIntro, layout.current, config.imageInfo(image));
+            layout.update(index);
+          }
+        });
+        media.append(gallery.element);
       }
     }
     const footer = make('footer', 'iad-footer'), message = make('span', 'iad-status'), actions = make('div', 'iad-actions');
     message.setAttribute('role', 'status');
     const download = make('button', 'iad-download'); download.type = 'button';
-    download.title = '下载'; download.setAttribute('aria-label', '下载：' + config.title);
-    const downloadIcon = make('img'); downloadIcon.src = 'assets/image-node/download.svg'; downloadIcon.alt = ''; download.append(downloadIcon);
-    download.onclick = () => {
-      const f = images[index] || file, temporary = !!f.blob || !f.src;
-      const url = f.blob ? URL.createObjectURL(f.blob) : f.src || URL.createObjectURL(new Blob([f.text || f.content || ''], { type:'text/plain' }));
-      const a = make('a'); a.href = url; a.download = f.name || config.title; document.body.append(a); a.click(); a.remove();
-      if (temporary) setTimeout(() => URL.revokeObjectURL(url), 30000);
+    const downloadIcon = make('img');
+    downloadIcon.src = 'assets/image-node/download.svg'; downloadIcon.alt = '';
+    download.append(downloadIcon);
+    const currentDownload = layout ? make('button', 'iad-download-current') : download;
+    currentDownload.type = 'button';
+    currentDownload.title = '下载';
+    currentDownload.setAttribute('aria-label', layout ? '下载当前图片' : '下载：' + config.title);
+    currentDownload.onclick = () => {
+      const f = images[index] || file;
+      const blob = f.blob || (!f.src ? new Blob([f.text || f.content || ''], {type:'text/plain'}) : null);
+      saveDownload(f.name || config.title, blob, f.src);
     };
+    if (layout) {
+      currentDownload.append(downloadIcon.cloneNode());
+      media.insertBefore(currentDownload, gallery.element);
+      download.classList.add('iad-group-action');
+      download.append('下载整组');
+      let timer;
+      download.onclick = async () => {
+        clearTimeout(timer);
+        download.disabled = true;
+        message.textContent = '正在打包…';
+        try {
+          await downloadSeries(images, config.title);
+          message.textContent = '已打包下载 ' + images.length + ' 张图片';
+        } catch {
+          message.textContent = '下载失败，请检查素材是否可用后重试';
+        } finally {
+          download.disabled = false;
+          timer = setTimeout(() => { message.textContent = ''; }, 3000);
+        }
+      };
+    }
     let originalDialog;
     if (publicAsset && config.type === 'video') {
       const original = make('button', 'iad-original', '查看原片'); original.type = 'button';
@@ -380,7 +625,13 @@
     actions.append(download);
     if (config.showAddToCanvas !== false) {
       const use = make('button', config.onViewCanvas ? '' : 'primary', '添加到画布'); use.type = 'button';
-      use.onclick = () => config.onAdd ? config.onAdd(images[index] || file) : add(images[index] || file);
+      const series = publicAsset && config.type === 'image' && images.length > 1 ? images : null;
+      if (series) use.title = '添加整组 ' + series.length + ' 张图片到画布';
+      use.onclick = () => {
+        const selected = series ? file : images[index] || file;
+        if (config.onAdd) config.onAdd(selected);
+        else add(selected, series, config.title);
+      };
       actions.append(use);
     }
     if (config.onViewCanvas) {

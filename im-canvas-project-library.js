@@ -338,7 +338,7 @@
       } else {
         const audio = element('span','im-lib-audio'); audio.innerHTML = icon(kind,36); thumb.append(audio);
       }
-      const badge = element('span','im-lib-kind',labels[kind]); thumb.append(badge);
+      if (kind !== 'image' && kind !== 'video') thumb.append(element('span','im-lib-kind',labels[kind]));
       if (kind === 'video') {
         const play = element('span', 'im-lib-play');
         play.setAttribute('aria-hidden', 'true');

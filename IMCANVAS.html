@@ -816,6 +816,22 @@ button:disabled { cursor: not-allowed; opacity: .52; }
 .im-public-library .im-lib-folder[aria-pressed=true]::after { content:""; position:absolute; width:48px; height:3px; border-radius:2px; bottom:0; left:calc(50% - 24px); background:var(--im-purple); }
 .im-public-library .im-lib-results-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:15px; align-items:start; }
 .im-public-library .im-lib-results-layout.has-filters { grid-template-columns:285px minmax(0,1fr); }
+.im-lib-upcoming {
+  grid-column:1/-1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-height:max(240px, calc(100svh - 244px));
+  padding:16px 0 clamp(24px, 10svh, 104px);
+  text-align:center;
+  color:var(--im-lib-muted);
+  font-size:15px;
+  line-height:24px;
+}
+.im-lib-upcoming svg { width:clamp(124px, 20svh, 164px); height:auto; margin-bottom:16px; }
+.im-lib-upcoming .im-lib-art-card { filter:drop-shadow(0 6px 7px #5234b326); }
+
 .im-lib-facets { position:sticky; top:12px; display:flex; flex-direction:column; min-width:0; height:var(--im-facet-height,calc(100dvh - 24px)); background:var(--im-surface); border:1px solid var(--im-line); border-radius:12px; overflow:hidden; }
 .im-facet-header { display:flex; align-items:center; justify-content:space-between; flex:none; padding:12px 16px 0; }
 .im-facet-header h3 { margin:0; font-size:16px; line-height:24px; }
@@ -4213,6 +4229,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       return ids;
     },
     async removeProject(projectId) {
+      localStorage.removeItem(documentKey(projectId) + '.image-series');
       const name = databaseName();
       await useStore(name, 'readwrite', store => {
         const request = store.index('project').openKeyCursor(IDBKeyRange.only(projectId));
@@ -4278,6 +4295,33 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
   const textId = (node, field) => 'canvas-text:' + encodeURIComponent(node.id) + ':' + field;
   const personId = group => 'canvas-person:' + encodeURIComponent(group);
   const array = value => Array.isArray(value) ? value : [];
+  // An editor may already have unsaved changes. Hand off public IDs instead of rewriting its document.
+  const seriesKey = projectId => files.documentKey(projectId) + '.image-series';
+  function pendingSeries(projectId) {
+    try {
+      const batches = JSON.parse(localStorage.getItem(seriesKey(projectId)) || '[]');
+      return array(batches).filter(batch => batch?.id && array(batch.images).length &&
+        batch.images.every(image => image?.source === 'public' && image.type === 'image' && image.id));
+    } catch { return []; }
+  }
+  function queuePublicSeries(projectId, images) {
+    const id = 'series-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random());
+    const batch = { id, images:images.map(image => ({ source:'public', type:'image', id:image.id, name:image.name })) };
+    localStorage.setItem(seriesKey(projectId), JSON.stringify([...pendingSeries(projectId), batch]));
+    notifyCanvasChanged(projectId);
+  }
+  function nextPublicSeries(projectId) {
+    const batches = pendingSeries(projectId);
+    if (!batches.length) return null;
+    // Only acknowledge an import once its nodes are in the saved document.
+    const saved = new Set(array(readDocument(projectId).nodes).map(node => node?.id));
+    const remaining = batches.filter(batch => !saved.has(batch.id + '-0'));
+    if (remaining.length !== batches.length) {
+      if (remaining.length) localStorage.setItem(seriesKey(projectId), JSON.stringify(remaining));
+      else localStorage.removeItem(seriesKey(projectId));
+    }
+    return remaining[0] || null;
+  }
   function readDocument(projectId) {
     const stored = localStorage.getItem(files.documentKey(projectId));
     try { return JSON.parse(stored || '{}') || {}; }
@@ -4375,15 +4419,16 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
   let publicCatalog;
   window.addEventListener('im-library-change', () => { publicCatalog = null; });
   function currentPublicCatalog() {
-    if (!publicCatalog) publicCatalog = window.IMLibrary.getCatalog().then(flatten).catch(error => { publicCatalog = null; throw error; });
+    if (!publicCatalog) publicCatalog = window.IMLibrary.getCatalog({ forSavedReferences:true }).then(flatten).catch(error => { publicCatalog = null; throw error; });
     return publicCatalog;
   }
 
   async function managedPersonAsset(ref) {
     const library = window.IMManagement;
-    const people = ref.source === 'public-person' ? library.readPeople({activeOnly:true}) : library.readMyPeople();
     const part = /^person-media:(portrait|views|voice):(.+)$/u.exec(ref.id);
-    const person = people.find(item => item.id === (part ? part[2] : ref.id));
+    const referenceId = part ? part[2] : ref.id;
+    const people = ref.source === 'public-person' ? library.readPeople({ activeOnly:true, referenceId }) : library.readMyPeople();
+    const person = people.find(item => item.id === referenceId);
     if (!person) return null;
     const portrait = library.personPreview(person);
     const views = library.personViews(person);
@@ -4556,6 +4601,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       reader.cache.set(key, { id:ref.id, key, name:ref.name, type:blob.type || ref.type, assetType:ref.type, blob, size:blob.size, ref });
       add(ref);
     }
+    for (const batch of pendingSeries(projectId)) batch.images.forEach(image => add(image));
     const fields = [], groups = new Set();
     for (const node of array(doc.nodes)) {
       if (!node?.id) continue;
@@ -4618,10 +4664,10 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
   }
   window.addEventListener('storage', event => {
     if (!window.IMAccess?.session.authenticated || !event.key?.startsWith(files.documentKey(''))) return;
-    const projectId = event.key.slice(files.documentKey('').length);
+    const projectId = event.key.slice(files.documentKey('').length).replace(/\.image-series$/, '');
     if (!projectId.endsWith('.viewport')) notifyCanvasChanged(projectId);
   });
-  Object.assign(files, { listCanvasAssets, notifyCanvasChanged, markHumanAssetCopy,
+  Object.assign(files, { listCanvasAssets, notifyCanvasChanged, markHumanAssetCopy, queuePublicSeries, nextPublicSeries,
     resolveCanvasAsset(ref, options = {}) {
       return createReader(ref.projectId, options).resolve(mediaRef(ref, ref.projectId, ref.type));
     }
@@ -6203,7 +6249,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
   }
 
   // The existing editor has three directory selectors. Represent deeper folders by their path.
-  async function getCatalog() {
+  async function getCatalog({ forSavedReferences = false } = {}) {
     const { folders, assets, groups } = await readRecords();
     const publishedAssets = assets.filter(isPublished).map(item => {
       const path = folderPath(folders, item.folder);
@@ -6248,7 +6294,11 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       return { id: folder.id, name: folder.name, note: folder.note, children, samples };
     };
     return childrenOf(folders, '').filter(folder => canViewCategory(rootCategory(folder)))
-      .map(folder => ({ ...toNode(folder, 1), category:rootCategory(folder) }));
+      .map(folder => {
+        const category = rootCategory(folder);
+        if (category === 'people' && !forSavedReferences) return { id:folder.id, name:folder.name, category, children:[], samples:[] };
+        return { ...toNode(folder, 1), category };
+      });
   }
 
   const icons = {
@@ -6538,11 +6588,11 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       const menu = root.querySelector('.im-facet-calendar');
       if (!menu || !calendarMonth) return;
       const year = calendarMonth.getFullYear();
-      const today = calendarValue(new Date()), selected = facets.get('date') || [];
+      const today = calendarValue(new Date()), selected = facets.get('date')?.[0] || '';
       const years = calendarMode === 'year', startYear = Math.floor(year / 12) * 12;
       const cells = Array.from({ length:12 }, (_, index) => {
         const value = years ? String(startYear + index) : year + '-' + String(index + 1).padStart(2,'0');
-        const active = years ? selected.some(month => month.startsWith(value + '-')) : selected.includes(value);
+        const active = years ? selected.startsWith(value + '-') : selected === value;
         const current = years ? value === today.slice(0,4) : value === today;
         const tabStop = years ? Number(value) === calendarYearFocus : value === calendarFocus;
         return '<button type="button" class="im-calendar-cell' + (active ? ' is-selected' : '') + '" data-calendar-' + (years ? 'year-value' : 'value') + '="' + value + '" tabindex="' + (tabStop ? '0' : '-1') + '" aria-label="' + (years ? value + '年' : year + '年' + (index + 1) + '月') + '" aria-pressed="' + active + '"' + (current ? ' aria-current="true"' : '') + '>' + (years ? value + '年' : (index + 1) + '月') + '</button>';
@@ -6564,7 +6614,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       if (values.length) facets.set(key, values); else facets.delete(key);
       openFacet = keepOpen ? key : null;
       renderFacets(); updateResults();
-      if (keepOpen && key !== 'date') {
+      if (keepOpen) {
         const input = panel.querySelector('[data-facet-query="' + key + '"]');
         if (input) {
           input.value = query || values.join('、');
@@ -6575,8 +6625,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
         menu.scrollTop = menuScroll;
         placeFacetMenu();
       }
-      if (keepOpen && key === 'date') renderCalendar(true);
-      else root.querySelector('[data-facet-query="' + key + '"], [data-open-facet="' + key + '"]')?.focus({ preventScroll:true });
+      root.querySelector('[data-facet-query="' + key + '"], [data-open-facet="' + key + '"]')?.focus({ preventScroll:true });
     }
     panel.addEventListener('change', event => {
       const key = event.target.dataset.facet;
@@ -6653,9 +6702,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
         if (!control) return;
         if (control.dataset.clearFacet) { setFacetValue(control.dataset.clearFacet, ''); return; }
         if (control.dataset.calendarValue) {
-          calendarFocus = control.dataset.calendarValue;
-          const isCurrentMonth = calendarFocus === calendarValue(new Date());
-          setFacetValue('date', calendarFocus, { toggle:!isCurrentMonth, keepOpen:true });
+          setFacetValue('date', control.dataset.calendarValue);
           return;
         }
         if (control.dataset.calendarYearValue) {
@@ -6676,11 +6723,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
         if (key) { setFacetOpen(openFacet === key ? null : key); if (key === 'date' && openFacet) renderCalendar(true); return; }
         if (control.dataset.selectFacet) {
           const value = control.dataset.selectFacet === 'date' && control.value ? calendarValue(new Date()) : control.value;
-          if (control.dataset.selectFacet === 'date' && value) {
-            calendarFocus = value; calendarMonth = calendarDate(value);
-            calendarMode = 'month'; calendarYearFocus = calendarMonth.getFullYear();
-          }
-          setFacetValue(control.dataset.selectFacet, value, { keepOpen:control.dataset.selectFacet === 'date' && Boolean(value) });
+          setFacetValue(control.dataset.selectFacet, value);
           return;
         }
         if (control.dataset.toggleFacet) {
@@ -6717,7 +6760,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
         const menuId = facetPrefix + '-' + key;
         const name = '<span class="im-facet-label">' + label + '</span>';
         const clear = '<button type="button" class="im-facet-clear-action" data-clear-facet="' + key + '" aria-label="清空' + label + '">' + facetGlyph('remove') + '</button>';
-        if (key === 'date') return '<div class="im-facet-field">' + name + '<div class="im-facet-date-control"><button type="button" class="im-facet-trigger im-facet-date" aria-label="' + label + '" aria-haspopup="dialog" aria-controls="' + menuId + '" aria-expanded="' + (openFacet === key) + '" data-open-facet="date" data-selected="' + !!values.length + '"><span>' + esc(values.join('、') || '选择年月') + '</span>' + facetGlyph('calendar') + '</button>' + (values.length ? clear : '') + '</div><div id="' + menuId + '" class="im-facet-calendar" role="dialog" aria-label="选择创建年月" data-facet-menu="date"' + (openFacet === key ? '' : ' hidden') + '></div></div>';
+        if (key === 'date') return '<div class="im-facet-field">' + name + '<div class="im-facet-date-control"><button type="button" class="im-facet-trigger im-facet-date" aria-label="' + label + '" aria-haspopup="dialog" aria-controls="' + menuId + '" aria-expanded="' + (openFacet === key) + '" data-open-facet="date" data-selected="' + !!values.length + '"><span>' + esc(values[0] || '选择年月') + '</span>' + facetGlyph('calendar') + '</button>' + (values.length ? clear : '') + '</div><div id="' + menuId + '" class="im-facet-calendar" role="dialog" aria-label="选择创建年月" data-facet-menu="date"' + (openFacet === key ? '' : ' hidden') + '></div></div>';
         if (pillFacets.has(key)) {
           const pills = choices.map(value => '<button type="button" data-toggle-facet="' + key + '" value="' + esc(value) +
             '" aria-pressed="' + values.includes(value) + '">' + esc(value) + '</button>').join('');
@@ -6824,12 +6867,15 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       if (!open) filterControls?.close();
       renderFacets();
     }
+    function isUpcoming() {
+      return !options.admin && (category === 'creative' || category === 'people');
+    }
     function renderFacets() {
       if (options.admin) return;
       const panel = $('.im-lib-facets');
       const toggle = $('.im-public-filter-toggle');
-      const expanded = filtersOpen && category !== 'people';
-      toggle.hidden = category === 'people';
+      const expanded = filtersOpen && !isUpcoming();
+      toggle.hidden = isUpcoming();
       toggle.setAttribute('aria-expanded', String(expanded));
       toggle.setAttribute('aria-label', expanded ? '收起筛选' : facets.size ? '展开筛选（已筛选）' : '展开筛选');
       toggle.querySelector('img').src = 'assets/workspace/public-filter-' + (expanded || facets.size ? 'open' : 'closed') + '.svg';
@@ -6914,7 +6960,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
         const coverTags = cover ? assetTags(cover, coverPath) : [];
         const tagsMarkup = '<span class="im-lib-tags" title="' + esc(coverTags.join('、')) + '">' + coverTags.map(tag => '<span class="im-lib-tag">' + esc(tag) + '</span>').join('') + '</span>';
         return '<article class="im-lib-card im-lib-group-card"><button type="button" class="im-lib-card-open" data-group-open="' + esc(group.id) + '" aria-label="查看图片组 ' + esc(group.name) + '">' +
-        '<span class="im-lib-thumb im-lib-group-cover" data-count="' + samples.length + '">' + (photos || icon('folder', 34)) + '<span class="im-lib-kind">图片组</span></span>' +
+        '<span class="im-lib-thumb im-lib-group-cover" data-count="' + samples.length + '">' + (photos || icon('folder', 34)) + '</span>' +
         '<span class="im-lib-caption"><strong title="' + esc(coverTitle) + '">' + esc(coverTitle) + '</strong><small class="im-lib-card-description" title="' + esc(coverDescription) + '">' + esc(coverDescription) + '</small>' + tagsMarkup + '</span></button>' +
         (isWritable() ? '<button type="button" class="im-lib-more" data-more="' + esc(group.id) + '" data-group-menu aria-label="管理图片组 ' + esc(group.name) + '">' + icon('more') + '</button>' : '') + '</article>';
       }
@@ -6946,10 +6992,11 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
           (isWritable() ? '<button type="button" class="im-lib-row-action" data-asset-action="move" data-asset-id="' + esc(item.id) + '">移动</button><button type="button" class="im-lib-row-action is-danger" data-asset-action="trash" data-asset-id="' + esc(item.id) + '">删除</button>' : '') + '</div>'
         : '<div class="im-lib-card-actions"><span class="im-lib-table-muted">—</span></div>';
       if (!options.admin) {
+        const typeBadge = item.type === 'image' || item.type === 'video' ? '' : '<span class="im-lib-kind">' + kind + '</span>';
         const publicTags = assetTags(item, path);
         const publicMetadata = '<span class="im-lib-tags" title="' + esc(publicTags.join('、')) + '">' + publicTags.map(tag => '<span class="im-lib-tag">' + esc(tag) + '</span>').join('') + '</span>';
         const publicReview = item.reviewStatus === 'pending' ? '<span class="im-lib-review-status is-pending">待审核</span>' : item.reviewStatus === 'rejected' ? '<span class="im-lib-review-status is-rejected">已驳回</span>' : '';
-        return '<article class="im-lib-card"><button type="button" data-preview="' + esc(item.id) + '" class="im-lib-card-open" aria-label="预览 ' + accessibleName + '"><span class="im-lib-thumb">' + media + '<span class="im-lib-kind">' + kind + '</span>' + (item.type === 'video' ? '<span class="im-lib-play"><img src="assets/workspace/public-library-play.svg" alt=""></span>' : '') + '</span>' +
+        return '<article class="im-lib-card"><button type="button" data-preview="' + esc(item.id) + '" class="im-lib-card-open" aria-label="预览 ' + accessibleName + '"><span class="im-lib-thumb">' + media + typeBadge + (item.type === 'video' ? '<span class="im-lib-play"><img src="assets/workspace/public-library-play.svg" alt=""></span>' : '') + '</span>' +
           '<span class="im-lib-caption"><strong title="' + esc(title) + '">' + esc(title) + '</strong>' + publicReview + '<small class="im-lib-card-description" title="' + esc(assetContent(item) || '暂无内容') + '">' + esc(assetContent(item) || '暂无内容') + '</small>' + publicMetadata + '</span></button>' +
           (isWritable() && !group ? '<button type="button" class="im-lib-more" data-more="' + esc(item.id) + '" aria-label="管理 ' + accessibleName + '">' + icon('more') + '</button>' : '') + '</article>';
       }
@@ -6962,7 +7009,39 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
         '<span class="im-lib-card-directory" title="' + esc(directoryPath) + '">' + esc(directoryPath || '—') + '</span>' +
         '<span class="im-lib-card-status">' + status + '</span>' + actions + '</article>';
     }
+    function upcomingPlaceholder() {
+      const symbol = category === 'creative'
+        ? '<circle cx="68" cy="47" r="5.5" fill="#b9a9fc"/><path d="M57 74l12-14q3-3 6 0l6 6 11-14q3-4 6 0l10 14v6q0 4-4 4H61q-4 0-4-2Z" fill="url(#im-lib-violet)"/>'
+        : '<circle cx="82" cy="49" r="10" fill="url(#im-lib-violet)"/><path d="M62 74c0-7 9-12 20-12s20 5 20 12q0 3-3 3H65q-3 0-3-3Z" fill="url(#im-lib-violet)"/>';
+      return `<div class="im-lib-upcoming" role="status">
+        <svg aria-hidden="true" viewBox="0 0 164 116" fill="none">
+          <defs>
+            <linearGradient id="im-lib-violet" x2=".85" y2="1">
+              <stop stop-color="#beaaff"/><stop offset="1" stop-color="#7156e5"/>
+            </linearGradient>
+            <linearGradient id="im-lib-paper" x2=".5" y2="1">
+              <stop stop-color="white"/><stop offset="1" stop-color="#edeaff"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="82" cy="101" rx="42" ry="3" fill="#9a85ed" opacity=".14"/>
+          <rect x="36" y="20" width="76" height="60" rx="12" transform="rotate(-14 74 50)" fill="url(#im-lib-violet)" opacity=".75"/>
+          <g class="im-lib-art-card" transform="rotate(7 82 58)">
+            <rect x="44" y="28" width="76" height="60" rx="12" fill="url(#im-lib-paper)" stroke="white" stroke-width="2"/>
+            ${symbol}
+          </g>
+          <path d="M125 9q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12Z" fill="url(#im-lib-violet)"/>
+          <path d="M27 65q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="#b3a2f6"/>
+          <circle cx="139" cy="64" r="3" fill="#c8bafa"/><circle cx="22" cy="37" r="2" fill="#a48df5"/>
+        </svg>
+        <span>功能即将上线，敬请期待～</span>
+      </div>`;
+    }
     function updateResults() {
+      if (isUpcoming()) {
+        peopleHost.remove();
+        $('.im-lib-grid').innerHTML = upcomingPlaceholder();
+        return;
+      }
       $('.im-lib-grid').classList.toggle('is-list', !!options.admin);
       const dirs = data.folders;
       const modelPattern = catalogModelPattern(dirs);
@@ -7122,7 +7201,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       const managingPeople = options.admin && peopleContext && (window.IMManagement.can('people.manage') || window.IMManagement.can('people.review'));
       typeMenu.host.querySelector('[data-type-filter="person"]').hidden = category !== 'all' || (!options.admin && !canViewCategory('people'));
       root.classList.toggle('im-lib-people', !options.admin && peopleContext);
-      $('.im-lib-results-head').hidden = options.admin && peopleContext;
+      $('.im-lib-results-head').hidden = options.admin ? peopleContext : isUpcoming();
       const statusTabs = $('.im-lib-status-tabs');
       if (statusTabs) {
         statusTabs.hidden = peopleContext;
@@ -8641,7 +8720,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
       } else {
         const audio = element('span','im-lib-audio'); audio.innerHTML = icon(kind,36); thumb.append(audio);
       }
-      const badge = element('span','im-lib-kind',labels[kind]); thumb.append(badge);
+      if (kind !== 'image' && kind !== 'video') thumb.append(element('span','im-lib-kind',labels[kind]));
       if (kind === 'video') {
         const play = element('span', 'im-lib-play');
         play.setAttribute('aria-hidden', 'true');
@@ -9320,13 +9399,15 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
     } catch (_) { /* Read-only browser sessions can still display the original catalog. */ }
     return initial.slice();
   }
+  const seeded = new Map(presets.map(person => [person.id, person]));
   function readPeople(options = {}) {
-    let all = readList(PEOPLE_KEY, presets);
-    if (all.some(person => legacyPresetIds.has(person.id))) {
-      all = [...presets, ...all.filter(person => !legacyPresetIds.has(person.id))];
-    }
-    const seeded = new Map(presets.map(person => [person.id, person]));
-    all = all.map(person => {
+    const stored = readList(PEOPLE_KEY, []);
+    // Never repopulate the public catalog with demos. Resolve a saved canvas by exact ID only.
+    const { referenceId } = options;
+    const records = referenceId
+      ? [stored.find(person => person.id === referenceId) || seeded.get(referenceId)].filter(Boolean)
+      : stored.filter(person => !legacyPresetIds.has(person.id) && !seeded.has(person.id));
+    const all = records.map(person => {
       const preset = seeded.get(person.id);
       if (!preset) return { ...person, description: person.description || person.name + '数字人形象与音色参考。' };
       const photos = {...preset.photos, ...(person.photos || {})};
@@ -9650,7 +9731,7 @@ dialog.im-prompt-detail.canvas-prompt-detail { border: 0; border-radius: 12px; b
     }
     function availableVoices(person) {
       const voices = new Map();
-      for (const item of [person, ...presets, ...readPeople({activeOnly:true})]) {
+      for (const item of [person, ...readPeople({activeOnly:true})]) {
         if (!item.voice) continue;
         const key = item.voiceFileId ? 'file:' + item.voiceFileId : 'name:' + item.voice;
         if (!voices.has(key)) voices.set(key, item);
@@ -16209,14 +16290,33 @@ dialog.iad-full > button img { display: block; width: 16px; height: 16px; }
 .iad-status { min-width:0; line-height:18px; color:var(--im-muted,#666579); }
 .iad-feedback-form { position:absolute; box-sizing:border-box; left:24px; bottom:calc(100% + 12px); width:min(340px,calc(100% - 48px)); max-height:calc(100dvh - 200px); overflow:auto; display:flex; flex-direction:column; gap:12px; padding:16px; border:1px solid var(--im-line,#e5e5eb); border-radius:12px; background:var(--im-surface,#fff); box-shadow:0 8px 32px #18132726; z-index:1; }
 .iad-feedback-form[hidden] { display:none; }
+.iad-feedback-head { display:flex; align-items:center; justify-content:space-between; margin:-4px -4px -4px 0; }
 .iad-feedback-title { margin:0; font-size:14px; font-weight:600; }
+.iad-footer .iad-feedback-close {
+  display:grid; place-items:center; width:28px; min-width:28px; height:28px; padding:0;
+  border:0; background:transparent; color:var(--im-muted,#666579);
+}
+.iad-feedback-close::before {
+  content:""; width:20px; height:20px; background:currentColor;
+  mask:url("assets/workspace/detail-close.svg") center / contain no-repeat;
+}
+.iad-footer .iad-feedback-close:hover { color:var(--im-ink,#242330); }
 .iad-feedback-form textarea { box-sizing:border-box; width:100%; min-height:88px; resize:vertical; max-height:160px; border:1px solid var(--im-line,#e5e5eb); border-radius:7px; padding:10px 12px; background:var(--im-surface,#fff); color:var(--im-ink,#242330); font:13px/20px var(--im-font,sans-serif); }
 .iad-feedback-form textarea::placeholder { color:var(--im-muted,#666579); }
 .iad-feedback-form textarea:focus { outline:2px solid var(--im-focus,#6953de); outline-offset:1px; }
-.iad-feedback-meta { display:flex; justify-content:space-between; gap:8px; margin-top:-6px; color:var(--im-muted,#666579); font-size:12px; line-height:18px; }
-.iad-feedback-error { color:var(--im-danger,#c33c48); }
-.iad-feedback-actions { display:grid; grid-template-columns:repeat(2,minmax(0,88px)); justify-content:end; gap:8px; }
-.iad-footer .iad-feedback-actions button { width:100%; padding:0 8px; }
+.iad-feedback-error { margin-top:-6px; color:var(--im-danger,#c33c48); font-size:12px; line-height:18px; }
+.iad-feedback-error:empty { display:none; }
+.iad-feedback-actions { display:flex; justify-content:flex-end; }
+.iad-footer .iad-feedback-actions button { width:88px; padding:0 8px; }
+.iad-feedback-toast:empty { display:none; }
+.iad-feedback-toast {
+  position:fixed; z-index:1200; top:36px; left:50%; transform:translateX(-50%); pointer-events:none;
+  padding:12px 18px; border-radius:10px; box-shadow:0 4px 20px #2b203822;
+  font:14px/21px var(--im-font,sans-serif); color:var(--im-surface,#fff); background:var(--im-ink,#242330);
+}
+@media (pointer:coarse) {
+  .iad-footer .iad-feedback-close { width:44px; height:44px; }
+}
 dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; height:100%; min-width:0; min-height:0; object-fit:contain; }
 .iad-video-error { grid-area:1 / 1; z-index:1; max-width:calc(100% - 48px); padding:12px 16px; border-radius:8px; background:#242330; color:#fff; font:14px/22px var(--im-font,sans-serif); }
 @media(max-width:560px) {
@@ -16266,7 +16366,7 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
     ['loadedmetadata','durationchange','timeupdate','seeked','play','pause','ended','emptied'].forEach(ev=>player.addEventListener(ev,update));controls.append(now,play,end);panel.append(player,wave,controls);return panel;
   }
   let destinationId = 0;
-  function add(file) {
+  function add(file, series, seriesTitle) {
     if (document.querySelector('.iad-destination[open]')) return;
     const api = window.IMCanvasProjectFiles, trigger = document.activeElement;
     const d = make('dialog', 'iad-destination'), uid = 'iad-target-' + ++destinationId;
@@ -16280,7 +16380,7 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
     const description = make('p', 'iad-destination-description', '选择一个画布，保存素材以便后续创作。');
     const asset = make('div', 'iad-destination-asset');
     asset.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
-    asset.append(make('span', '', file.name || '当前素材'));
+    asset.append(make('span', '', series ? (seriesTitle || file.name) + '（共 ' + series.length + ' 张）' : file.name || '当前素材'));
     const field = make('div', 'iad-destination-field'), label = make('label', '', '目标画布');
     const control = make('div', 'iad-project-control'), input = make('input'), toggle = make('button', 'iad-project-toggle');
     input.id = uid; input.type = 'text'; input.placeholder = '请选择画布'; input.autocomplete = 'off';
@@ -16385,12 +16485,16 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
           if (!Array.isArray(current) || !current.some(p => p.id === target.id && !p.deletedAt)) throw new Error('目标画布已删除，请关闭弹窗后重新选择。');
         };
         checkTarget();
-        let blob = file.blob;
-        if (!blob && (file.text != null || file.content != null)) blob = new Blob([file.text ?? file.content], { type: 'text/plain' });
-        if (!blob) { const response = await fetch(file.src); if (!response.ok) throw new Error('素材读取失败，请重试。'); blob = await response.blob(); }
-        checkTarget(); await api.add(target.id, [new File([blob], file.name || '素材', { type: blob.type })]);
+        if (series) {
+          api.queuePublicSeries(target.id, series);
+        } else {
+          let blob = file.blob;
+          if (!blob && (file.text != null || file.content != null)) blob = new Blob([file.text ?? file.content], { type: 'text/plain' });
+          if (!blob) { const response = await fetch(file.src); if (!response.ok) throw new Error('素材读取失败，请重试。'); blob = await response.blob(); }
+          checkTarget(); await api.add(target.id, [new File([blob], file.name || '素材', { type: blob.type })]);
+        }
         saved = true; submit.textContent = '已添加'; cancel.textContent = '完成';
-        status.textContent = '已添加到「' + (target.title || '未命名画布') + '」'; status.dataset.state = 'success';
+        status.textContent = (series ? '已添加 ' + series.length + ' 张图片到「' : '已添加到「') + (target.title || '未命名画布') + '」'; status.dataset.state = 'success';
       } catch (error) {
         status.textContent = error.name === 'QuotaExceededError' ? '本地空间不足，请清理后重试。' : error.message || '添加失败，请重试。';
         status.dataset.state = 'error'; submit.textContent = '重新添加'; submit.disabled = false;
@@ -16446,26 +16550,38 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
     like.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7.5A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L13 2a3.1 3.1 0 0 1 2 3.9Z"/></svg>';
     dislike.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2M9 18.1l1-4.1H4.2a2 2 0 0 1-1.9-2.6L4.6 3.9A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L11 22a3.1 3.1 0 0 1-2-3.9Z"/></svg>';
     const dialog = footer.closest('dialog');
+    const toast = make('div', 'iad-feedback-toast');
+    toast.setAttribute('role', 'status');
+    let toastTimer;
+    const clearToast = () => {
+      clearTimeout(toastTimer);
+      toast.textContent = '';
+    };
+    dialog.append(toast);
+    dialog.addEventListener('close', clearToast, { once:true });
     const form = make('form', 'iad-feedback-form'), uid = 'iad-feedback-' + ++feedbackId;
+    const header = make('div', 'iad-feedback-head');
     const title = make('h3', 'iad-feedback-title', '意见反馈');
     title.id = uid + '-title';
+    const close = make('button', 'iad-feedback-close');
+    close.type = 'button'; close.setAttribute('aria-label', '关闭意见反馈');
+    header.append(title, close);
     form.id = uid; form.hidden = true; form.setAttribute('aria-labelledby', title.id);
     dislike.setAttribute('aria-controls', uid); dislike.setAttribute('aria-expanded', 'false');
     const input = make('textarea');
     input.rows = 3; input.maxLength = 500; input.required = true; input.setAttribute('aria-label', '点踩原因');
     input.placeholder = '请描述素材存在的问题，帮助我们改进';
-    const meta = make('div', 'iad-feedback-meta'), error = make('span', 'iad-feedback-error'), count = make('span', '', '0 / 500');
-    error.id = uid + '-error'; error.setAttribute('role', 'alert'); count.id = uid + '-count'; input.setAttribute('aria-describedby', error.id + ' ' + count.id);
-    meta.append(error, count);
-    const actions = make('div', 'iad-feedback-actions'), cancel = make('button', '', '取消'), submit = make('button', 'primary', '提交');
-    cancel.type = 'button'; submit.type = 'submit'; submit.disabled = true; actions.append(cancel, submit); form.append(title, input, meta, actions);
+    const error = make('span', 'iad-feedback-error');
+    error.id = uid + '-error'; error.setAttribute('role', 'alert'); input.setAttribute('aria-describedby', error.id);
+    const actions = make('div', 'iad-feedback-actions'), submit = make('button', 'primary', '提交');
+    submit.type = 'submit'; submit.disabled = true;
+    actions.append(submit); form.append(header, input, error, actions);
     const render = () => {
       like.setAttribute('aria-pressed', String(feedback?.vote === 'like')); dislike.setAttribute('aria-pressed', String(feedback?.vote === 'dislike'));
       like.title = feedback?.vote === 'like' ? '取消点赞' : '点赞'; dislike.title = feedback?.vote === 'dislike' ? '取消点踩' : '点踩';
       like.setAttribute('aria-label', like.title); dislike.setAttribute('aria-label', dislike.title);
     };
     const updateReason = () => {
-      count.textContent = input.value.length + ' / 500';
       submit.disabled = !input.value.trim();
       error.textContent = '';
       input.removeAttribute('aria-invalid');
@@ -16478,6 +16594,7 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
       dislike.focus({ preventScroll: true });
     };
     const save = next => {
+      clearToast();
       try {
         const current = window.IMAccess?.session;
         if (account !== (current?.mode || 'local') + ':' + (current?.profile?.id || 'demo')) throw Error('account changed');
@@ -16485,32 +16602,33 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
         feedback = next; message.textContent = ''; render(); return true;
       } catch { message.textContent = '评价保存失败，请重试。'; return false; }
     };
-    const dismiss = () => {
-      if (save({ vote:'dislike', updatedAt:Date.now() })) hide();
-      else input.focus({ preventScroll: true });
-    };
     like.onclick = () => save(feedback?.vote === 'like' ? null : { vote:'like', reason:'', updatedAt:Date.now() });
     dislike.onclick = () => {
       if (feedback?.vote === 'dislike') { save(null); return; }
-      form.hidden = false; dislike.setAttribute('aria-expanded', 'true'); message.textContent = ''; input.focus();
+      if (!save({ vote:'dislike', reason:'', updatedAt:Date.now() })) return;
+      form.hidden = false; dislike.setAttribute('aria-expanded', 'true'); input.focus();
     };
     input.oninput = updateReason;
-    cancel.onclick = dismiss;
+    close.onclick = hide;
     form.onsubmit = event => {
       event.preventDefault(); const reason = input.value.trim();
       if (!reason) { error.textContent = '请输入点踩原因'; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
-      if (save({ vote:'dislike', reason, updatedAt:Date.now() })) hide();
+      if (!save({ ...feedback, reason, updatedAt:Date.now() })) return;
+      hide();
+      toast.textContent = '提交成功';
+      toastTimer = setTimeout(clearToast, 2000);
     };
     dialog.addEventListener('click', event => {
       if (form.hidden || form.contains(event.target)) return;
+      hide();
+      if (group.contains(event.target)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      dismiss();
     }, true);
     dialog.addEventListener('cancel', event => {
       if (form.hidden) return;
       event.preventDefault();
-      dismiss();
+      hide();
     });
     group.append(like, dislike); footer.prepend(group); footer.append(form); render();
   }
@@ -16615,7 +16733,13 @@ dialog.iad-video-full > video { display:block; grid-area:1 / 1; width:100%; heig
     actions.append(download);
     if (config.showAddToCanvas !== false) {
       const use = make('button', config.onViewCanvas ? '' : 'primary', '添加到画布'); use.type = 'button';
-      use.onclick = () => config.onAdd ? config.onAdd(images[index] || file) : add(images[index] || file);
+      const series = publicAsset && config.type === 'image' && images.length > 1 ? images : null;
+      if (series) use.title = '添加整组 ' + series.length + ' 张图片到画布';
+      use.onclick = () => {
+        const selected = series ? file : images[index] || file;
+        if (config.onAdd) config.onAdd(selected);
+        else add(selected, series, config.title);
+      };
       actions.append(use);
     }
     if (config.onViewCanvas) {

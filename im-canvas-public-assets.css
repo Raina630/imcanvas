@@ -4,9 +4,7 @@
 }
 #canvas-panel-public-assets .canvas-node-list-header { flex-basis: 53px; padding-inline: 15px; }
 #canvas-panel-public-assets .canvas-node-list-title { font-weight: 700; }
-#canvas-panel-public-assets .canvas-node-list-tools { gap: 2px; }
 #canvas-panel-public-assets .canvas-node-list-tools button { display: grid; place-items: center; width: 20px; height: 24px; padding: 0; }
-.canvas-public-folders img { transform: scale(.7); }
 .canvas-public-body {
   position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 12px; padding: 16px 15px 0;
 }
@@ -35,6 +33,10 @@
   .canvas-public-facets { inset: 0 0 0 auto; width: min(285px, 100%); }
 }
 .canvas-public-results { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 15px; }
+.canvas-public-upcoming { display: grid; place-items: center; min-height: 100%; padding: 12px 0 18%; box-sizing: border-box; }
+.canvas-public-upcoming .im-lib-upcoming { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--im-muted); font-size: 13px; font-weight: 400; line-height: 20px; text-align: center; }
+.canvas-public-upcoming svg { width: 116px; height: auto; }
+.canvas-public-upcoming .im-lib-art-card { filter: drop-shadow(0 6px 7px #5234b326); }
 .canvas-public-results .canvas-project-assets-grid { gap: 12px; }
 .canvas-public-results .canvas-project-asset-card { border-radius: 8px; }
 .canvas-public-results .canvas-asset-preview-trigger {
@@ -46,7 +48,7 @@
   color: #fff; font-size: 10px; line-height: 15px; font-weight: 400;
 }
 .canvas-public-collage { position: absolute; inset: 0; display: grid; gap: 1px; grid-template: 65.22% minmax(0,1fr) / repeat(2,minmax(0,1fr)); background: var(--im-surface); }
-.canvas-public-collage img { min-width: 0; min-height: 0; }
+.canvas-public-collage img { position:static; display:block; width:100%; height:100%; min-width:0; min-height:0; object-fit:cover; }
 .canvas-public-collage img:first-child, .canvas-public-collage[data-count="2"] img { grid-column: 1 / -1; }
 .canvas-public-results .canvas-project-asset-info { display: grid; gap: 6px; width: 100%; padding: 0; text-align: start; }
 .canvas-public-results .canvas-project-asset-name { color: var(--im-ink); font-size: 11px; line-height: 18px; font-weight: 500; }
@@ -56,10 +58,15 @@
 .canvas-public-results .canvas-project-asset-text { display: flex; align-items: center; padding: 8px; background: transparent; }
 .canvas-public-results .canvas-project-asset-text::after { display: none; }
 .canvas-public-results .canvas-project-asset-text .canvas-asset-text-preview.is-compact { display: -webkit-box; height: auto; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
-.canvas-public-results .canvas-project-asset-play { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border: none; background: rgb(0 0 0 / 40%); }
-.canvas-public-results .canvas-project-asset-play img { width: auto; height: auto; }
 .canvas-public-results .canvas-project-asset-preview > .canvas-project-asset-wave { width: auto; height: auto; }
 @media (hover:hover) and (pointer:fine) {
   .canvas-public-results .canvas-project-asset-card:not(:hover):not(:focus-within) .canvas-project-asset-add { opacity: 0; pointer-events: none; }
 }
 :root[data-theme=dark] #canvas-panel-public-assets :is(.canvas-node-list-tools, .canvas-public-search, .canvas-public-filter, .canvas-public-field-chevron) img { filter: brightness(1.8); }
+
+.canvas-general-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; flex:none; }
+.canvas-general-tools h3 { display:flex; gap:6px; align-items:center; margin:0; font-size:14px; font-weight:600; white-space:nowrap; color:var(--im-ink); }
+.canvas-general-tools .im-general-sort-field { margin-inline-start:auto; }
+.canvas-general-reset { display:block; margin:10px auto; font:inherit; font-size:12px; border:0; padding:4px 6px; border-radius:5px; background:var(--im-accent-soft); color:var(--im-accent-hover); cursor:pointer; }
+.canvas-general-badge { position:absolute; bottom:5px; right:5px; z-index:1; background:#171629b8; color:white; border-radius:4px; font-size:10px; padding:2px 5px; }
+.canvas-general-subtitle { font-size:10px; color:var(--im-muted); line-height:16px; font-variant-numeric:tabular-nums; }

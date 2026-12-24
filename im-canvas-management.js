@@ -44,13 +44,15 @@
     } catch (_) { /* Read-only browser sessions can still display the original catalog. */ }
     return initial.slice();
   }
+  const seeded = new Map(presets.map(person => [person.id, person]));
   function readPeople(options = {}) {
-    let all = readList(PEOPLE_KEY, presets);
-    if (all.some(person => legacyPresetIds.has(person.id))) {
-      all = [...presets, ...all.filter(person => !legacyPresetIds.has(person.id))];
-    }
-    const seeded = new Map(presets.map(person => [person.id, person]));
-    all = all.map(person => {
+    const stored = readList(PEOPLE_KEY, []);
+    // Never repopulate the public catalog with demos. Resolve a saved canvas by exact ID only.
+    const { referenceId } = options;
+    const records = referenceId
+      ? [stored.find(person => person.id === referenceId) || seeded.get(referenceId)].filter(Boolean)
+      : stored.filter(person => !legacyPresetIds.has(person.id) && !seeded.has(person.id));
+    const all = records.map(person => {
       const preset = seeded.get(person.id);
       if (!preset) return { ...person, description: person.description || person.name + '数字人形象与音色参考。' };
       const photos = {...preset.photos, ...(person.photos || {})};
@@ -374,7 +376,7 @@
     }
     function availableVoices(person) {
       const voices = new Map();
-      for (const item of [person, ...presets, ...readPeople({activeOnly:true})]) {
+      for (const item of [person, ...readPeople({activeOnly:true})]) {
         if (!item.voice) continue;
         const key = item.voiceFileId ? 'file:' + item.voiceFileId : 'name:' + item.voice;
         if (!voices.has(key)) voices.set(key, item);

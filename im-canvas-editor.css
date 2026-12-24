@@ -349,7 +349,7 @@ button, input, textarea { font: inherit; }
 :is(.canvas-node-config, .canvas-selection-toolbar) > button:not(:disabled):hover { color: var(--im-purple); background: var(--im-accent-soft); }
 :is(.canvas-node-config, .canvas-selection-toolbar) > button:disabled { opacity: .46; cursor: default; }
 .canvas-text-node-config {
-  width: 206px; height: 37px; flex-wrap: nowrap; justify-content: space-between; gap: 2px;
+  width: 237px; height: 37px; flex-wrap: nowrap; justify-content: space-between; gap: 2px;
   padding: 4px 6px; border-radius: 10px;
 }
 .canvas-text-node-config > button {

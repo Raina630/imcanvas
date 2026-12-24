@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AtSign, AudioLines, FileText, Film, Image as ImageIcon, UserRound, X } from 'lucide-react';
 
-const icons = { image: ImageIcon, video: Film, audio: AudioLines, text: FileText };
+const icons = { image: ImageIcon, group: ImageIcon, video: Film, audio: AudioLines, text: FileText };
 
 // URLs supplied by the catalog are borrowed. Only revoke URLs created for this preview.
 export function usePreviewSource(item, fullSize = false) {
@@ -62,7 +62,7 @@ export function ReferenceThumbnail({ item, compact = false }) {
   const video = item.type === 'video';
   const audio = item.type === 'audio';
   const person = item.type === 'person';
-  const image = video ? item.poster : item.type === 'image' || person ? src : '';
+  const image = video ? item.poster : item.type === 'group' ? item.coverSrc || src : item.type === 'image' || person ? src : '';
   const duration = metadata?.src === src ? metadata?.duration : item.duration;
   const readDuration = event => setMetadata({ src, duration:event.currentTarget.duration });
   const Glyph = person ? UserRound : icons[item.type] || FileText;

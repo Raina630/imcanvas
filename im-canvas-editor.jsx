@@ -11,7 +11,7 @@ import { resolveNodeSettings } from './im-canvas-node-settings.jsx';
 import { resolveAudioSettings } from './im-canvas-audio-settings.jsx';
 import { AudioNodeIcon, AudioTrimControls, createTrimmedAudio } from './im-canvas-audio-node.jsx';
 import { AssetMentionCatalogStatus, NodeAssetMenu, AssetMentionInput, AssetMentionText } from './im-canvas-asset-mentions.jsx';
-import { assetMentionKey, toAssetReference, useAssetMentionCatalog } from './im-canvas-asset-mentions.js';
+import { assetMentionKey, referenceDetailFile, toAssetReference, useAssetMentionCatalog } from './im-canvas-asset-mentions.js';
 import { useAssetAvailability } from './im-canvas-asset-availability.js';
 import { matchNodeAssets } from './im-canvas-asset-match.js';
 import InlineName from './im-canvas-inline-name.jsx';
@@ -20,10 +20,11 @@ import { NodeDownload } from './im-canvas-download.jsx';
 import { CanvasToolbar } from './im-canvas-toolbar.jsx';
 import { finishReadyGenerations, useCanvasExecution } from './im-canvas-group-execution.jsx';
 import { appendCanvasNodes } from './im-canvas-node-names.js';
+import { imageSeriesLayout } from './im-canvas-image-series.js';
 import { canvasHistoryReducer, createCanvasHistory } from './im-canvas-history.js';
 import { AssetProjectFilter } from './im-canvas-asset-project-filter.jsx';
 import { collectDirectorySamples } from './im-canvas-directory-filter.jsx';
-import { PublicAssetBrowser } from './im-canvas-public-assets.jsx';
+import { PublicAssetBrowser, PublicSeriesCover } from './im-canvas-public-assets.jsx';
 import { MediaNodeBody, MediaNodeThumbnail, NodeMediaUpload, mediaNodeKind } from './im-canvas-media-node.jsx';
 import { NodeViewer } from './im-canvas-node-viewer.jsx';
 import { BrowserNode } from './im-canvas-browser-node.jsx';
@@ -82,7 +83,7 @@ import { SCHEDULE_SOURCE, BUSINESS_TIME_ZONE, businessDate, normalizeScheduleRow
   confirmProductionTasks, normalizeProductionEdits, approveProductionScripts, detachProductionCopy,
   ensureDailyTask, updateDailyTaskBrief, regenerateDailyTask, restoreDailyCreationCanvas, parseDailyCreationEntry, dailyCreationHash, isCurrentDailyMixcutScript, createDailyMixcutResolver } from './im-canvas-production-workflow.js';
 import {
-  ArrowLeft, ArrowRight, ArrowUp, BookOpen, Bot, CalendarDays, Check, ChevronDown, File, FileText, Filter,
+  ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, BookOpen, Bot, CalendarDays, Check, ChevronDown, File, FileText, Filter,
   Film, FolderOpen, Globe, Hourglass, Image, Layers, Library, Maximize2,
   LockKeyhole, MessageCircle, Moon, MousePointer2, Music, PanelsTopLeft, Pencil, Play, Plus,
   RefreshCw, Search, Share2, Sparkles, Trash2, Type,
@@ -115,6 +116,15 @@ function SelectionGroupIcon({ separate = false }) {
     <rect x="3.8" y="3.8" width="3" height="3" rx=".65" />
     <rect x="8.2" y="8.2" width="3" height="3" rx=".65" />
   </svg>;
+}
+
+function selectionFromNodes(nodes, individualGroups = new Set()) {
+  const nodeIds = [], groupIds = new Set();
+  for (const node of nodes) {
+    if (node.groupId && !individualGroups.has(node.groupId)) groupIds.add(node.groupId);
+    else nodeIds.push(node.id);
+  }
+  return { nodeIds, groupIds: [...groupIds] };
 }
 
 function NodePickerIcon({ name }) {
@@ -307,37 +317,41 @@ function formatAssetGeneratedAt(file) {
     : '生成时间未记录';
 }
 
-function AssetCard({ file, owner, onPreview, onAdd, onDragStart, onDragEnd, onUnavailable, targetName, referenced, showTypeLabel = false, groupImages, tags }) {
+function AssetCard({ file, owner, onPreview, onAdd, onDragStart, onDragEnd, onUnavailable, targetName, referenced, showTypeLabel = false, groupImages, tags, generalCard }) {
   const type = assetType(file);
   const [failedPoster, setFailedPoster] = useState(null);
+  const label = generalCard?.title || file.name;
+  const badge = generalCard && (groupImages ? groupImages.length + ' 张' : type === 'video' ? window.IMLibrary.videoDuration(file.duration) : '');
   return <div className="canvas-project-asset-card">
     <button type="button" className="canvas-asset-preview-trigger" draggable="true"
       onDragStart={event => onDragStart?.(event, file)} onDragEnd={onDragEnd}
       onClick={() => onPreview(file)} aria-description={owner ? owner + '。可拖动到画布创建对应节点' : '可拖动到画布创建对应节点'}
-      aria-label={(type === 'video' || type === 'audio' ? '全屏播放：' : '全屏查看：') + file.name}>
+      aria-label={(type === 'video' || type === 'audio' ? '全屏播放：' : '全屏查看：') + label}>
       <div className="canvas-project-asset-preview">
-        {showTypeLabel && <span className="canvas-project-asset-type-tag">{groupImages ? '图片组' : assetTypeLabels[type] || '其他'}</span>}
-        {groupImages?.length > 1 ? <div className="canvas-public-collage" data-count={Math.min(3,groupImages.length)}>
-          {groupImages.slice(0,3).map(item => <img key={item.id} src={item.src} alt="" loading="lazy" onError={() => onUnavailable?.(item)} />)}</div> :
+        {showTypeLabel && !groupImages && type !== 'image' && type !== 'video' &&
+          <span className="canvas-project-asset-type-tag">{assetTypeLabels[type] || '其他'}</span>}
+        {badge && <span className="canvas-general-badge">{badge}</span>}
+        {groupImages?.length > 1 ? <PublicSeriesCover images={groupImages} onUnavailable={onUnavailable} /> :
           type === 'image' || type === 'person' ? <img src={file.src} alt="" loading="lazy" onError={() => onUnavailable?.(file)} /> :
           type === 'video' ? <>{showTypeLabel && file.poster && failedPoster !== file.poster
             ? <img src={file.poster} alt="" loading="lazy" onError={() => setFailedPoster(file.poster)} />
             : <video src={file.src} poster={failedPoster === file.poster ? undefined : file.poster || undefined} muted playsInline
               preload="metadata" onError={() => onUnavailable?.(file)} />}
-            <span className="canvas-project-asset-play">{showTypeLabel
-              ? <img src="assets/project-assets/play.svg" alt="" /> : <Icon name="play" size={12} />}</span></> :
+            {!badge && <span className="canvas-project-asset-play">{showTypeLabel
+              ? <img src="assets/project-assets/play.svg" alt="" /> : <Icon name="play" size={12} />}</span>}</> :
           type === 'text' ? <div className="canvas-project-asset-text" aria-hidden="true"><TextAssetPreview file={file} compact /></div> :
           type === 'audio' && showTypeLabel ? <img className="canvas-project-asset-wave" src="assets/project-assets/audio.svg" alt="" /> :
           <Icon name={type === 'audio' ? 'music' : type === 'text' ? 'file-text' : 'file'} size={25} />}
       </div>
-      <div className="canvas-project-asset-info"><div className="canvas-project-asset-name" title={showTypeLabel ? [file.name, owner].filter(Boolean).join(' · ') : undefined}>{file.name}</div>
+      <div className="canvas-project-asset-info"><div className="canvas-project-asset-name" title={showTypeLabel ? [label, owner].filter(Boolean).join(' · ') : undefined}>{label}</div>
+        {generalCard && <small className="canvas-general-subtitle">{generalCard.subtitle}</small>}
         {tags && <div className="canvas-public-card-tags">{tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
         {owner && !showTypeLabel && <div className="canvas-project-asset-owner">{owner}</div>}
       </div>
     </button>
     <button type="button" className="canvas-project-asset-add" aria-pressed={Boolean(referenced)}
-      aria-label={referenced ? '移除引用：' + file.name : '添加' + file.name + '到' + (targetName || '画布')}
-      title={referenced ? '点击移除引用' : '添加到' + (targetName || '画布')}
+      aria-label={referenced ? '移除引用：' + file.name : '添加' + (groupImages ? label + '（共' + groupImages.length + '张）' : file.name) + '到' + (targetName || '画布')}
+      title={referenced ? '点击移除引用' : groupImages ? '添加整组 ' + groupImages.length + ' 张图片到画布' : '添加到' + (targetName || '画布')}
       onClick={() => onAdd(file)}>{referenced ? <Check size={16} /> : <Icon name="plus" size={16} />}</button>
   </div>;
 }
@@ -347,12 +361,17 @@ function LibraryAssetDetail({ file, onClose, onAdd }) {
     const detail = window.IMAssetDetail;
     const type = assetType(file);
     const project = file.detailSource ? file.detailSource === 'project' : file.ref?.source !== 'public';
+    const add = selected => onAdd(selected === file ? file : { ...selected, detailSource:file.detailSource });
+    if (!project && file.generalInfo) {
+      const dialog = detail.open(document.body, { ...window.IMLibrary.generalDetail(file, file.groupImages), onClose, onAdd:add });
+      return () => { if (dialog.open) dialog.close(); };
+    }
     const d = detail.open(document.body, {
       header:project ? '画布素材' + (file.detailCanvas ? ' / ' + file.detailCanvas : '') : '公共素材 / ' + (file.category || '通用'),
       title:file.name.replace(/\.[^.]+$/u,''), type, file, images:file.groupImages,
       description:project ? '' : file.description,
       rows:[['素材格式',detail.format(file)],['素材尺寸',file.width && file.height ? file.width + '×' + file.height : '—'],['文件大小',detail.size(file.size || file.blob?.size)],['创建时间',detail.date(file.createdAt || file.added)]],
-      onClose, onAdd:selected => onAdd(selected === file ? file : { ...selected, detailSource:file.detailSource }),
+      onClose, onAdd:add,
       onDimensions:(w,h,rows) => {rows.children[1].querySelector('dd').textContent=w+'×'+h;}
     });
     return () => { if(d.open)d.close(); };
@@ -636,7 +655,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
     if (openPanel !== 'project-assets') setProjectAssetSearch('');
   }, [openPanel]);
   const [assetTypeFilter, setAssetTypeFilter] = useState('');
-  const [publicView, setPublicView] = useState({ category:'general', folder:'', query:'', facets:{} });
+  const [publicView, setPublicView] = useState({ category:'vehicle', query:'', facets:{} });
   const [previewAsset, setPreviewAsset] = useState(null);
   const [viewingNodeId, setViewingNodeId] = useState(null);
   const [textInfoNodeId, setTextInfoNodeId] = useState(null);
@@ -1499,6 +1518,13 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
     }
     setSelectedNodeIds([]);
   };
+  const invertSelection = () => {
+    const selectedIds = new Set(selectedNodeIds);
+    const groupsWithSelectedNodes = new Set(nodes.filter(node => selectedIds.has(node.id)).map(node => node.groupId));
+    const unselectedNodes = nodes.filter(node => !selectedIds.has(node.id));
+    setSelection(selectionFromNodes(unselectedNodes, groupsWithSelectedNodes));
+    canvasViewportRef.current?.focus({ preventScroll: true });
+  };
   const groupSelectedNodes = () => {
     if (selectedGroupId || selectedNodeIds.length < 2) return;
     const groupId = `group-${Date.now()}`;
@@ -1724,10 +1750,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
         cancelPointerAction();
         return;
       }
-      const hitSelection = {
-        nodeIds: hits.filter(node => !node.groupId).map(node => node.id),
-        groupIds: [...new Set(hits.map(node => node.groupId).filter(Boolean))],
-      };
+      const hitSelection = selectionFromNodes(hits);
       setSelection(action.baseSelection ? addSelection(action.baseSelection, hitSelection) : hitSelection);
     }
     cancelPointerAction();
@@ -1748,10 +1771,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
       const key = event.key.toLowerCase();
       if (shortcutMatches(event, accountShortcuts.selectAll)) {
         event.preventDefault();
-        setSelection({
-          nodeIds: nodes.filter(node => !node.groupId).map(node => node.id),
-          groupIds: [...new Set(nodes.map(node => node.groupId).filter(Boolean))],
-        });
+        setSelection(selectionFromNodes(nodes));
       } else if (shortcutMatches(event, accountShortcuts.copy) && selectedNodeIds.length) {
         event.preventDefault();
         const copiedIds = new Set(selectedNodeIds);
@@ -1863,6 +1883,17 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
     const files = collectDirectorySamples({ children: publicAssetCatalog });
     return new Map(files.map(file => [file.id, file]));
   }, [publicAssetCatalog]);
+  const mentionContext = useMemo(() => ({
+    ...mentionCatalog,
+    onPreviewReference(item, reference) {
+      const file = referenceDetailFile(item, {
+        publicFiles:publicMediaFiles, projectFiles:mentionCatalog.projectFiles, projects:mentionCatalog.projects,
+        samples:window.IMCanvasProjectFiles.samples, generalCards:window.IMLibrary.generalCards,
+      }, reference);
+      if (file) setPreviewAsset(file);
+      else setToast(!publicCatalogReady || mentionCatalog.loading ? '正在读取素材，请稍后重试' : '该引用素材已不可用');
+    },
+  }), [mentionCatalog, publicMediaFiles, publicCatalogReady]);
   const runPickerAction = action => {
     if (pickerActionTimerRef.current) clearTimeout(pickerActionTimerRef.current);
     pickerActionTimerRef.current = setTimeout(() => {
@@ -1876,6 +1907,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
     event.stopPropagation();
   };
   const selectedNode = !selectedGroupId && selectedNodeIds.length === 1 ? nodes.find(node => node.id === selectedNodeIds[0]) : null;
+  const selectedControlNode = selectedNode && isProductionControlNode(selectedNode);
   const selectedScreenplay = isScreenplayNode(selectedNode);
   const selectedImage = selectedNode?.kind === '图片';
   const selectedAudio = selectedNode?.kind === '音频';
@@ -2000,14 +2032,14 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
     if (fullWorkspaceOpen || !selectedNode || !promptPanel || dismissedPromptNodeId === selectedNode.id) return;
     const dismissPromptOutside = event => {
       if (promptPanel.contains(event.target) || preservesCanvasOverlay(event)) return;
-      if (selectedStoryboard && event.target.closest?.('.canvas-storyboard-node-config, .canvas-node-color-popover, .im-story-dialog, .im-mention-preview')) return;
-      if (selectedAudio && event.target.closest?.('.canvas-audio-node-config, .canvas-node-color-popover, .canvas-audio-node-player, .im-voice-dialog, .canvas-node-viewer, .im-mention-preview')) return;
-      if (selectedImage && event.target.closest?.('.canvas-image-node-config, .canvas-node-color-popover, .canvas-node-viewer, .im-mention-preview')) return;
-      if (selectedVideo && event.target.closest?.('.canvas-video-node-config, .canvas-node-color-popover, .im-mention-preview')) return;
-      if (selectedClip && event.target.closest?.('.canvas-clip-node-config, .canvas-node-color-popover, .im-mention-preview')) return;
+      if (selectedStoryboard && event.target.closest?.('.canvas-storyboard-node-config, .canvas-node-color-popover, .im-story-dialog')) return;
+      if (selectedAudio && event.target.closest?.('.canvas-audio-node-config, .canvas-node-color-popover, .canvas-audio-node-player, .im-voice-dialog, .canvas-node-viewer')) return;
+      if (selectedImage && event.target.closest?.('.canvas-image-node-config, .canvas-node-color-popover, .canvas-node-viewer')) return;
+      if (selectedVideo && event.target.closest?.('.canvas-video-node-config, .canvas-node-color-popover')) return;
+      if (selectedClip && event.target.closest?.('.canvas-clip-node-config, .canvas-node-color-popover')) return;
       if (selectedNode.kind === '文本' &&
         (event.target.closest?.('[data-canvas-node]')?.dataset.canvasNode === selectedNode.id ||
-          event.target.closest?.('.canvas-text-node-config, .canvas-text-node-info, .canvas-node-color-popover, .im-mention-preview'))) return;
+          event.target.closest?.('.canvas-text-node-config, .canvas-text-node-info, .canvas-node-color-popover'))) return;
       if (event.target.closest?.('.im-asset-detail, .iad-full, .iad-destination, .canvas-editor-lightbox')) return;
       const ownedPanel = event.target.closest?.('[data-canvas-side-panel]');
       if (ownedPanel && referenceTrigger.current && promptPanel.contains(referenceTrigger.current)) return;
@@ -2248,7 +2280,46 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
     selectGroup(groupId);
     setOpenPanel(null);
   };
+  function addPublicSeries(images, position, id = 'series-' + (crypto.randomUUID?.() || Date.now())) {
+    const view = camera.getWorldViewport(), padding = cameraPadding();
+    const area = {
+      x:view.x + padding.left / scale, y:view.y + padding.top / scale,
+      width:view.width - (padding.left + padding.right) / scale,
+      height:view.height - (padding.top + padding.bottom) / scale,
+    };
+    const { nodes: additions, bounds } = imageSeriesLayout(images, {
+      id, area, position, occupied:[...nodes.map(nodeBounds), ...frames.map(groupBounds)],
+      creationSettings:resolvePreferredNodeSettings('图片', {}), generationQuantity:accountPreferences.imageCount,
+    });
+    editCanvas(current => appendCanvasNodes(current, additions));
+    setSelectedNodeIds(additions.map(node => node.id));
+    if (accountPreferences.autoCenterNewNodes || bounds.x < area.x || bounds.y < area.y ||
+        bounds.x + bounds.width > area.x + area.width || bounds.y + bounds.height > area.y + area.height) {
+      camera.fitBounds(bounds, padding, 1);
+    }
+    setToast('已添加 ' + additions.length + ' 张图片到画布');
+  }
+  const [incomingSeries, setIncomingSeries] = useState(null);
+  useEffect(() => {
+    if (shareRole && shareRole !== 'owner') return;
+    const api = window.IMCanvasProjectFiles;
+    const receive = event => {
+      if (event && event.detail.projectId !== project.id) return;
+      if (api.projectListKey() !== projectListKey) return;
+      const next = api.nextPublicSeries(project.id);
+      setIncomingSeries(current => current?.id === next?.id ? current : next);
+    };
+    receive();
+    window.addEventListener('im-canvas-assets-change', receive);
+    return () => window.removeEventListener('im-canvas-assets-change', receive);
+  }, [project.id, projectListKey, shareRole]);
+  useEffect(() => {
+    if (incomingSeries && !nodes.some(node => node.id === incomingSeries.id + '-0')) {
+      addPublicSeries(incomingSeries.images, null, incomingSeries.id);
+    }
+  }, [incomingSeries?.id]);
   const addPublicAsset = async (file, position = null) => {
+    if (file.groupImages?.length) return addPublicSeries(file.groupImages, position);
     const type = assetType(file);
     if (type === 'person') {
       const profile = file.source === 'public-person' ? file : mentionAssets.find(item => item.source === 'public-person' && item.name === file.name);
@@ -2387,7 +2458,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
   }, [openPanel, referenceTargetId, referenceTarget?.id]);
 
   return (
-    <AssetMentionCatalogStatus.Provider value={mentionCatalog}>
+    <AssetMentionCatalogStatus.Provider value={mentionContext}>
     <CanvasOverlayCamera.Provider value={camera.view}>
     <main className="canvas-editor" hidden={fullWorkspaceOpen} data-canvas-motion={accountPreferences.canvasMotion ? 'true' : 'false'} onFocusCapture={event => {
       textEditGroup.current = event.target.matches('textarea, [contenteditable="true"], input:not([type]), input[type="text"]') ? Symbol() : null;
@@ -2527,14 +2598,13 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
         {openPanel === 'public-assets' && <aside id="canvas-panel-public-assets" className="canvas-assets-panel" onKeyDown={onLibraryKeyDown}
           onPointerEnter={keepToolPanelOpenOnHover} onPointerLeave={event => scheduleToolPanelHoverClose('public-assets', event)}
           data-canvas-side-panel="true" aria-label="公共素材">
-          <PublicAssetBrowser catalog={publicAssetCatalog} ready={publicCatalogReady} people={mentionAssets.filter(file => file.source === 'public-person')}
+          <ToolPanelHeader title="公共素材" onClose={closeToolPanel} closeIcon={<img src="assets/workspace/detail-close.svg" alt="" />} />
+          <PublicAssetBrowser catalog={publicAssetCatalog} ready={publicCatalogReady}
             view={publicView} onView={setPublicView} allowsReference={allowsReference} typeOf={assetType}
-            renderHeader={actions => <ToolPanelHeader title="公共素材" onClose={closeToolPanel}
-              closeIcon={<img src="assets/workspace/detail-close.svg" alt="" />}>{actions}</ToolPanelHeader>}
-            renderCard={(file, images, category, onUnavailable) => <AssetCard key={file.key || file.id} file={file} showTypeLabel groupImages={images}
-              onUnavailable={onUnavailable}
-              tags={[...new Set(file.aiTags || file.keywords || [])]}
-              onPreview={() => setPreviewAsset({ ...file, groupImages:images, category, detailSource:'public' })} {...libraryCardProps(file, 'public')} />} />
+            renderCard={(file, images, category, onUnavailable, card) => <AssetCard key={card?.id || file.key || file.id} file={images ? { ...file, groupImages:images } : file} showTypeLabel groupImages={images}
+              onUnavailable={onUnavailable} generalCard={card}
+              tags={card ? null : [...new Set(file.aiTags || file.keywords || [])]}
+              onPreview={asset => setPreviewAsset({ ...asset, category, detailSource:'public' })} {...libraryCardProps(file, 'public')} />} />
         </aside>}
         {openPanel === 'prompt-library' && <aside id="canvas-panel-prompt-library" className="canvas-assets-panel canvas-prompt-library-panel"
           onPointerEnter={keepToolPanelOpenOnHover} onPointerLeave={event => scheduleToolPanelHoverClose('prompt-library', event)}
@@ -2576,18 +2646,21 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
             }
           }}>
         <div ref={workspaceRef} className="canvas-editor-workspace" data-clip-import={Boolean(clipPickTarget) || undefined} data-grid={options.grid} style={{ backgroundPosition: `${viewX}px ${viewY}px`, '--canvas-grid-pitch': `${gridPitch}px` }}>
-          {!clipPicker && (selectedGroupId || selectedNodeIds.length > 1) && (() => {
-            const selectedNodes = nodes.filter(node => selectedNodeIds.includes(node.id));
+          {!clipPicker && (selectedGroupId || selectedNodeIds.length > 1 || selectedControlNode) && (() => {
+            const ids = new Set(selectedNodeIds);
+            const selectedNodes = nodes.filter(node => ids.has(node.id));
             const center = (Math.min(...selectedNodes.map(node => node.x)) + Math.max(...selectedNodes.map(node => node.x + nodeSize(node).width))) / 2;
             const selectedFrames = frames.filter(frame => selection.groupIds.includes(frame.id));
             const top = Math.min(...selectedNodes.map(node => nodeBounds(node).y), ...selectedFrames.map(frame => groupBounds(frame).y));
             const pos = worldToScreen(center, top);
             return <CanvasToolbar key={selectedGroupId || 'selection'} className="canvas-selection-toolbar" label={selectedGroupId ? '编组操作' : '所选节点操作'}
               anchor={pos}>
-            {selectedGroupId ? <ColorLabelPicker palette label="设置编组颜色" value={groupColors[selectedGroupId]}
-              onChange={color => setGroupColor(selectedGroupId, color)} /> :
+            {selectedGroupId && <ColorLabelPicker palette label="设置编组颜色" value={groupColors[selectedGroupId]}
+              onChange={color => setGroupColor(selectedGroupId, color)} />}
+            {!selectedGroupId && selectedNodeIds.length > 1 &&
               <button type="button" onClick={groupSelectedNodes}><SelectionGroupIcon />编组</button>}
             {selectedNodes.some(node => node.groupId) && <button type="button" onClick={ungroupSelectedNodes}><SelectionGroupIcon separate />解组</button>}
+            <button type="button" onClick={invertSelection}><ArrowLeftRight size={15} aria-hidden="true" />反选</button>
           </CanvasToolbar>;
           })()}
           <div className="canvas-world" style={{ ...camera.worldStyle, '--canvas-mark-size': `${8 / scale}px` }}>
@@ -2803,7 +2876,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
               title={end === 'from' ? '拖动调整起点' : '拖动调整终点'} style={{ left: position.x, top: position.y }}
               onPointerDown={event => startConnectionDrag(event, selectedEdge[other], fixedSide, end, selectedEdge.id)} />;
           })}
-          {!clipPicker && selectedNode && !isProductionControlNode(selectedNode) && <CanvasToolbar key={selectedNode.id} className={'canvas-node-config' + (selectedScreenplay ? ' canvas-screenplay-node-config' : selectedNode.kind === '文本' ? ' canvas-text-node-config' : selectedImage ? ' canvas-image-node-config' : selectedVideo ? ' canvas-video-node-config' : selectedAudio ? ' canvas-audio-node-config' : selectedStoryboard ? ' canvas-storyboard-node-config' : selectedClip ? ' canvas-clip-node-config' : '')} label={nodeListType(selectedNode) + '节点操作'}
+          {!clipPicker && selectedNode && !selectedControlNode && <CanvasToolbar key={selectedNode.id} className={'canvas-node-config' + (selectedScreenplay ? ' canvas-screenplay-node-config' : selectedNode.kind === '文本' ? ' canvas-text-node-config' : selectedImage ? ' canvas-image-node-config' : selectedVideo ? ' canvas-video-node-config' : selectedAudio ? ' canvas-audio-node-config' : selectedStoryboard ? ' canvas-storyboard-node-config' : selectedClip ? ' canvas-clip-node-config' : '')} label={nodeListType(selectedNode) + '节点操作'}
             anchorGap={selectedScreenplay ? 0 : selectedNode.kind === '文本' ? -2 : selectedImage || selectedVideo || selectedAudio || selectedStoryboard || selectedClip ? 0 : undefined}
             anchor={worldToScreen(selectedNode.x + (compactSizes.get(selectedNode.id) || nodeSize(selectedNode)).width / 2, nodeBounds(selectedNode).y)}>
             {selectedNode.kind === '浏览器' ? <>
@@ -2940,6 +3013,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
                 }}><Maximize2 size={16} aria-hidden="true" /><span>预览</span></button>
               <NodeDownload node={selectedNode} mediaElement={selectedMediaElement} onNotify={setToast} />
             </>}
+            <button type="button" aria-label="反选" title="反选" onClick={invertSelection}><ArrowLeftRight size={15} aria-hidden="true" /></button>
           </CanvasToolbar>}
           {!clipPicker && selectedNode && selectedNode.kind !== '浏览器' && !selectedNode.production && !selectedScreenplay && (!selectedClip || clipPromptNodeId === selectedNode.id) &&
             (cardKinds.includes(selectedNode.kind) || inputItems.length > 0) && (() => {
@@ -2956,7 +3030,7 @@ function CanvasEditorPage({ project, initialDocument, projectListKey, documentKe
                 '--canvas-prompt-height': `${accountPreferences.promptHeight}px` }} data-camera-ignore=""
                 onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
                 {audioTrim ? <AudioTrimControls trim={audioTrim} onCancel={cancelAudioTrim} onSave={saveAudioTrim} /> : <PromptEditor key={selectedNode.id} node={selectedNode} assets={promptAssets} projectId={project.id}
-                  connections={{ items: inputItems, onDisconnect: disconnectInput, onPreview: setPreviewAsset }}
+                  connections={{ items: inputItems, onDisconnect: disconnectInput, onPreview: mentionContext.onPreviewReference }}
                   projects={assetProjects} publicFiles={publicMediaFiles} onUpload={saveUploads} onAttachMedia={attachNodeMedia}
                   generating={Boolean(selectedNode.pendingGeneration) || agentTaskActive(selectedNode)} onGenerate={requestGenerateNode}
                   activeLibrary={referenceTarget ? openPanel : null}

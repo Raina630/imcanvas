@@ -882,37 +882,285 @@
     scene:['长途','短途','城市','家庭','春季','夏季','秋季','冬季','户外','赛道','一把掉头','魔鬼停车场','单车','双车','多车','地标']
   };
   const extensibleFacets = new Set(['year', 'point', 'partner']);
-  function facetValues(item, path) {
-    const attributes = productAttributes(item, path);
+  // The general library only contains images and videos. Reference pickers also support other media.
+  const generalFacetOptions = {
+    ...facetOptions,
+    series:[...facetOptions.series, '多车型'],
+    department:[...facetOptions.department, '海外'],
+    format:['图片','视频','JPG','JPEG','PNG','WEBP','GIF','BMP','AVIF','TIF','TIFF','HEIC','HEIF','MP4','MOV','WEBM','MKV','AVI']
+  };
+  function filterFields(category, records, facets) {
+    const options = category === 'vehicle' ? generalFacetOptions : facetOptions;
+    const compact = ['general','creative'].includes(category);
+    const multiSeries = facets.get('series')?.includes('多车型');
+    return filterLabels.filter(([key]) => {
+      if (compact) return !['model','year','color','point'].includes(key);
+      return !multiSeries || !['model','year'].includes(key);
+    }).map(([key, label]) => {
+      const extend = extensibleFacets.has(key) || (key === 'format' && ['vehicle','reference'].includes(category));
+      const extra = extend ? records.flatMap(record => record[key] || []).sort((a,b) => a.localeCompare(b,'zh-CN')) : [];
+      const choices = new Set([...(options[key] || []), ...extra, ...(facets.get(key) || [])]);
+      if (category === 'reference' && key === 'series') choices.add('多车型');
+      return { key, label, choices:[...choices] };
+    });
+  }
+  function facetValues(item, path, generalAttributes) {
+    const attributes = generalAttributes || productAttributes(item, path);
     const extension = (item.name || '').match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toUpperCase();
-    const date = Number(item.added) > 0 ? new Date(item.added) : null;
+    const date = creationTime(item) ? new Date(creationTime(item)) : null;
     const energyTags = [
       ...parseKeywords(item.vehicleEnergy), ...parseKeywords(item.energyType),
       ...parseKeywords(item.vehicleModel), ...parseKeywords(item.modelType),
       ...parseKeywords(item.productAttributes?.energyType), ...parseKeywords(item.productAttributes?.modelType),
       ...assetTags(item, path)
     ];
-    const modelCode = attributes.series.match(/LS?\d{1,2}/i)?.[0]?.toUpperCase();
+    const modelCode = attributes.series === '多车型' ? '多车型' : attributes.series.match(/LS?\d{1,2}/i)?.[0]?.toUpperCase();
     const modelType = [...facetOptions.model].sort((a, b) => b.length - a.length).find(option => energyTags.some(value =>
       value.replace(/\s+/g, '').includes(option.replace(/\s+/g, ''))));
     return {
-      series:modelCode ? [modelCode] : [], model:modelType ? [modelType] : [],
+      series:modelCode ? [modelCode] : [],
+      model:generalAttributes && item.vehicleEnergy != null ? parseKeywords(item.vehicleEnergy) : modelType ? [modelType] : [],
       year:parseKeywords(String(item.modelYear || '').match(/\b20\d{2}\b/g) || []), point:parseKeywords(attributes.productPoint),
-      stage:parseKeywords(item.marketingStage), format:parseKeywords([extension, labelByType[item.type], ...parseKeywords(item.assetFormat)].filter(Boolean)),
+      stage:parseKeywords(item.marketingStage),
+      format:generalAttributes ? parseKeywords([labelByType[item.type], ...parseKeywords(item.assetFormat || extension)])
+        : parseKeywords([extension, labelByType[item.type], ...parseKeywords(item.assetFormat)].filter(Boolean)),
       materialType:parseKeywords(item.materialType),
       partner:parseKeywords(item.partner), scene:parseKeywords(assetScene(item)), department:parseKeywords(item.department),
-      dimensions:parseKeywords([item.dimensions || (item.width && item.height ? item.width + ' × ' + item.height : ''), item.width && item.height ? (item.width >= item.height ? '横版' : '竖版') : ''].filter(Boolean)),
-      color:parseKeywords([attributes.exteriorColor, attributes.interiorColor]),
+      dimensions:generalAttributes && item.dimensions ? parseKeywords(item.dimensions)
+        : parseKeywords([item.dimensions || (item.width && item.height ? item.width + ' × ' + item.height : ''), item.width && item.height ? (item.width >= item.height ? '横版' : '竖版') : ''].filter(Boolean)),
+      color:parseKeywords([attributes.exteriorColor, attributes.interiorColor].join('、')),
       date:date && Number.isFinite(date.getTime()) ? [calendarValue(date)] : []
     };
   }
 
+  // AI-Mixcut web material-center/public-catalog.json, keyed by the original IDs.
+  // Only overlay sample metadata. The files and existing canvas references stay local.
+  const generalAssets = [
+    {"id":"public-l6-motion-video","duration":82.64,"width":720,"height":1280,"usageCount":2,"description":"","series":"L6","modelYear":"2025","vehicleEnergy":"纯电","department":"三垂","marketingStage":"动态","materialType":"实拍","createdAt":1783481100000},
+    {"id":"public-ls8-exterior","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","createdAt":1784705400000,"width":2880,"height":1600,"usageCount":0},
+    {"id":"public-ls8-interior","width":2592,"height":1332,"usageCount":1,"series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"静态","materialType":"实拍","createdAt":1784439600000},
+    {"id":"public-ls8-motion-video","duration":89.472,"width":720,"height":1280,"usageCount":5,"description":"","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"抖音","marketingStage":"平销","materialType":"门店火爆","createdAt":1784080800000},
+    {"id":"public-ls8-exterior-profile","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","createdAt":1784705400000,"order":1,"width":1200,"height":964,"usageCount":0},
+    {"id":"public-ls8-exterior-overview","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","createdAt":1784705400000,"order":2,"width":2880,"height":1600,"usageCount":0},
+    {"id":"design-public-group-main","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","width":2880,"height":1600,"usageCount":0,"createdAt":1785542400000,"order":0},
+    {"id":"design-public-group-profile","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","width":1200,"height":964,"usageCount":0,"createdAt":1785542400000,"order":1},
+    {"id":"design-public-group-overview","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","width":2880,"height":1600,"usageCount":0,"createdAt":1785542400000,"order":2},
+    {"id":"design-public-road","duration":89.458,"width":834,"height":1112,"usageCount":6,"description":"","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"矩阵内容","marketingStage":"动态","materialType":"矩阵实拍","createdAt":1785542400000,"order":3},
+    {"id":"design-public-ls8-brand","width":2880,"height":1600,"usageCount":4,"description":"","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"ATL","marketingStage":"上市预热","materialType":"KV","createdAt":1785542400000,"order":4},
+    {"id":"design-public-store","duration":89.472,"width":720,"height":1280,"usageCount":0,"description":"","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"抖音","marketingStage":"平销","materialType":"门店火爆","createdAt":1785542400000,"order":5},
+    {"id":"design-public-ls9-brand","width":2880,"height":1600,"usageCount":0,"description":"","series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"ATL","marketingStage":"上市预热","materialType":"KV","createdAt":1785542400000,"order":6},
+    {"id":"design-public-interior","width":2592,"height":1332,"usageCount":3,"description":"","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"静态","materialType":"实拍","createdAt":1785542400000,"order":7},
+    {"id":"design-public-road-example","duration":89.458,"width":834,"height":1112,"usageCount":0,"description":"","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"矩阵内容","marketingStage":"动态","materialType":"矩阵实拍","createdAt":1785542400000,"order":8},
+    {"id":"public-ls9-shot-01","usageCount":6,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-02","usageCount":1,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-03","usageCount":2,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-04","usageCount":0,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-05","usageCount":3,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-06","usageCount":2,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-07","usageCount":8,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-08","usageCount":1,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-09","usageCount":5,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-10","usageCount":0,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-11","usageCount":4,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-12","usageCount":2,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-13","usageCount":7,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-14","usageCount":2,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-15","usageCount":0,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-16","usageCount":1,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"public-ls9-shot-17","usageCount":3,"series":"LS9","modelYear":"2027","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍"},
+    {"id":"design-public-ls8-gallery-demo-1","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"人物站在车身右侧，左侧展示车顶和前脸。","width":2880,"height":1600,"usageCount":0,"order":0},
+    {"id":"design-public-ls8-gallery-demo-2","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":1200,"height":964,"usageCount":0,"order":1},
+    {"id":"design-public-ls8-gallery-demo-3","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":2880,"height":1600,"usageCount":0,"order":2},
+    {"id":"design-public-ls8-gallery-demo-4","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":2880,"height":1600,"usageCount":0,"order":3},
+    {"id":"design-public-ls8-gallery-demo-5","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":2880,"height":1600,"usageCount":0,"order":4},
+    {"id":"design-public-ls8-gallery-demo-6","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":1200,"height":964,"usageCount":0,"order":5},
+    {"id":"design-public-ls8-gallery-demo-7","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":800,"height":1067,"usageCount":0,"order":6},
+    {"id":"design-public-ls8-gallery-demo-8","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":800,"height":1067,"usageCount":0,"order":7},
+    {"id":"design-public-ls8-gallery-demo-9","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":2592,"height":1332,"usageCount":0,"order":8},
+    {"id":"design-public-ls8-gallery-demo-10","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":2592,"height":1332,"usageCount":0,"order":9},
+    {"id":"design-public-ls8-gallery-demo-11","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":405,"height":720,"usageCount":0,"order":10},
+    {"id":"design-public-ls8-gallery-demo-12","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":405,"height":720,"usageCount":0,"order":11},
+    {"id":"design-public-ls8-gallery-demo-13","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":607,"height":1080,"usageCount":0,"order":12},
+    {"id":"design-public-ls8-gallery-demo-14","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":96,"height":72,"usageCount":0,"order":13},
+    {"id":"design-public-ls8-gallery-demo-15","series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"小红书","marketingStage":"上市预热","materialType":"官方海报","description":"","width":1536,"height":1024,"usageCount":0,"order":14},
+    {"series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","id":"public-ls8-exterior-details-1","groupId":"public-ls8-exterior-details","name":"LS8_前脸与引擎盖.jpg","type":"image","src":"assets/night-batch-examples/ls8-front.jpg","description":"从斜前方看车头，展厅灯光勾勒出引擎盖的曲面。","order":0,"folder":"catalog-4-1","added":1797935400000,"reviewStatus":"published","productPoint":"外饰","keywords":["智己LS8","外观细节","前脸与引擎盖"],"width":800,"height":1067,"usageCount":0},
+    {"series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","id":"public-ls8-exterior-details-2","groupId":"public-ls8-exterior-details","name":"LS8_贯穿式前灯.jpg","type":"image","src":"assets/covers-real/ls8-interior.jpg","description":"正面近景展示贯穿式灯带与两侧竖向灯组点亮时的效果。","order":1,"folder":"catalog-4-1","added":1797935400000,"reviewStatus":"published","productPoint":"外饰","keywords":["智己LS8","外观细节","贯穿式前灯"],"width":2592,"height":1332,"usageCount":0},
+    {"series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","id":"public-ls8-exterior-details-3","groupId":"public-ls8-exterior-details","name":"LS8_车侧与轮毂.jpg","type":"image","src":"assets/covers-real/ls8-exterior.jpg","description":"侧面视角展示车窗下沿、车身腰线和前后轮毂的比例。","order":2,"folder":"catalog-4-1","added":1797935400000,"reviewStatus":"published","productPoint":"外饰","keywords":["智己LS8","外观细节","车侧与轮毂"],"width":1200,"height":964,"usageCount":0},
+    {"series":"LS8","modelYear":"2026","vehicleEnergy":"增程","department":"Studio","marketingStage":"上市","materialType":"实拍","id":"public-ls8-exterior-details-4","groupId":"public-ls8-exterior-details","name":"LS8_车顶轮廓.jpg","type":"image","src":"assets/covers-real/ls8-side.jpg","description":"从斜上方观察车顶与前挡风玻璃的衔接，以及车身两侧的轮廓。","order":3,"folder":"catalog-4-1","added":1797935400000,"reviewStatus":"published","productPoint":"外饰","keywords":["智己LS8","外观细节","车顶轮廓"],"width":2880,"height":1600,"usageCount":0}
+  ];
+  const generalGroups = [
+    {"id":"public-ls8-exterior-group","description":"从主视觉、车身侧面和斜俯视角展示 LS8 的外观。","usageCount":2},
+    {"id":"design-public-exterior-group","description":"从主视觉、车身侧面和斜俯视角展示 LS8 的外观。","usageCount":0},
+    {"id":"design-public-ls8-gallery-demo","description":"LS8 外观、座舱与用车场景参考，包含横版和竖版图片。","usageCount":1},
+    {"id":"public-ls8-exterior-details","name":"LS8外观细节","folder":"catalog-4-1","order":2,"description":"从前脸灯组到车侧轮廓，展示 LS8 的灯光设计、轮毂和车顶线条。","usageCount":0}
+  ];
+
+  // Project the front-end catalog without reseeding IndexedDB, resurrecting
+  // deleted originals, or changing what the moderation tools see.
+  function publicRecords(records) {
+    const { folders } = records;
+    const folderIds = new Set(folders.map(folder => folder.id));
+    function overlay(key, updates) {
+      const defaults = new Map(defaultCatalog[key].map(item => [item.id, item]));
+      const items = new Map(records[key].map(item => [item.id, item]));
+      for (const patch of updates) {
+        const item = items.get(patch.id);
+        const initial = defaults.get(patch.id);
+        if (!item) {
+          if (!initial && folderIds.has(patch.folder)) items.set(patch.id, patch);
+          continue;
+        }
+        // Preserve user changes to metadata, including an explicitly edited description.
+        const updated = { ...item };
+        for (const [field, value] of Object.entries(patch)) {
+          // IndexedDB clones arrays such as the old modelYear: ['LS9'].
+          const stored = item[field], original = initial?.[field];
+          const unchanged = stored === original || (Array.isArray(stored) && Array.isArray(original)
+            && stored.length === original.length && stored.every((entry, i) => entry === original[i]));
+          if (stored == null || unchanged) updated[field] = value;
+        }
+        items.set(item.id, updated);
+      }
+      return [...items.values()];
+    }
+    const groups = overlay('groups', generalGroups);
+    const byGroup = new Map(groups.map(group => [group.id, group]));
+    const modelPattern = catalogModelPattern(folders);
+    const assets = overlay('assets', generalAssets).map(item => {
+      if (!['image','video'].includes(item.type) || item.id === 'demo-ls8-drive-video') return item;
+      const path = folderPath(folders, item.folder);
+      if (!path.length || rootCategory(path[0]) !== 'vehicle') return item;
+      const group = byGroup.get(item.groupId);
+      const { title, tags } = assetCaption(item, path, modelPattern);
+      const attrs = productAttributes(item, path);
+      const keywords = assetTags(item, path);
+      const description = [item.content, item.description, item.attributes?.['内容描述']].find(text => text?.trim()) || '';
+      const referenceFacets = facetValues(item, path, attrs);
+      const fields = [item.name, title, description, assetScene(item), group?.name, ...Object.values(attrs), ...Object.values(referenceFacets).flat(),
+        ...tags, ...keywords, ...path.map(folder => folder.name)];
+      const generalInfo = { title, description, group, attrs, fields };
+      return { ...item, generalInfo, referenceFacets };
+    });
+    return { ...records, assets, groups };
+  }
+
+  const generalSorts = { recent:'最近创建', oldest:'最早创建', most:'使用最多', least:'使用最少' };
+  const creationTime = item => new Date(item.createdAt || item.added || 0).getTime() || 0;
+  function localTime(ms) {
+    if (!ms) return '';
+    const date = new Date(ms);
+    return new Date(ms - date.getTimezoneOffset() * 60000).toISOString().slice(0,16).replace('T',' ');
+  }
+  const listTitle = title => title.replace(/\.[a-z0-9]{2,5}$/i, '');
+
+  // Both surfaces pass their accessible files, after directory and permission checks.
+  function generalCards(files, { query = '', type = '', facets = {}, sort = 'recent' } = {}) {
+    const search = query.trim().toLocaleLowerCase();
+    const matches = item => !search || item.generalInfo.fields.some(value => String(value || '').toLocaleLowerCase().includes(search));
+    const { date, ...filters } = facets;
+    const entries = Object.entries(filters).filter(([, choices]) => choices.length);
+    const monthMatches = ms => !date?.length || date.includes(localTime(ms).slice(0,7));
+    const usageSort = sort === 'most' || sort === 'least';
+    const cards = [], series = new Map();
+    function add(file, images, time) {
+      const source = images ? file.generalInfo.group : file;
+      const usage = source.usageCount ?? 0;
+      const subtitle = usageSort ? '已使用 ' + usage + ' 次' : time ? localTime(time) + ' 创建' : '--';
+      cards.push({ file, images, id:source.id, title:images ? source.name : listTitle(file.generalInfo.title),
+        usage, time, subtitle, usageSort, designOrder:source.designOrder, order:source.order });
+    }
+    for (const file of files) {
+      if (!file.generalInfo || !isPublished(file) || (type && file.type !== type)) continue;
+      const group = file.generalInfo.group;
+      const eligible = entries.every(([key, choices]) => choices.some(value => file.referenceFacets[key]?.includes(value)));
+      if (group) {
+        if (!series.has(group.id)) series.set(group.id, { images:[], matched:false });
+        const bucket = series.get(group.id);
+        bucket.images.push(file);
+        bucket.matched ||= eligible;
+        if (!search) continue;
+      }
+      const time = creationTime(file);
+      if (eligible && monthMatches(time) && matches(file)) add(file, undefined, time);
+    }
+    for (const { images, matched } of series.values()) {
+      if (!matched) continue;
+      images.sort(ordered);
+      const time = Math.max(...images.map(creationTime));
+      if (monthMatches(time) && matches(images[0])) add(images[0], images, time);
+    }
+    return cards.sort((a,b) => {
+      if (usageSort && a.usage !== b.usage) return sort === 'most' ? b.usage - a.usage : a.usage - b.usage;
+      if (a.time !== b.time) {
+        if (!a.time || !b.time) return Number(!!b.time) - Number(!!a.time);
+        return sort === 'oldest' ? a.time - b.time : b.time - a.time;
+      }
+      return (a.designOrder ?? Infinity) - (b.designOrder ?? Infinity) ||
+        Number(!!b.images) - Number(!!a.images) || a.order - b.order || a.id.localeCompare(b.id);
+    });
+  }
+
+  // Match the web material center's inclusive date range for month-only records.
+  function validityRows(file) {
+    const fields = file.attributes || {};
+    function day(value, end = false) {
+      const match = /^(\d{4})[-年](\d{1,2})(?:[-月](\d{1,2}))?/.exec(value || '');
+      if (!match) return '不限';
+      const [, year, month, date] = match;
+      const number = date || (end ? new Date(+year, +month, 0).getDate() : 1);
+      return [year, month, number].map(n => String(n).padStart(2,'0')).join('-');
+    }
+    return [
+      ['生效日期', day(file.effectiveAt ?? (file.effectTime || fields['生效日期'] || fields['有效期起'] || fields['生效时间']))],
+      ['到期日期', day(file.expiresAt ?? (file.expireTime || fields['到期日期'] || fields['有效期止'] || fields['过期时间']), true)]
+    ];
+  }
+
+  function generalDetail(file, images) {
+    const { attrs, title, description, group } = file.generalInfo;
+    const vehicle = [
+      ['车系',attrs.series], ['车型年款',file.referenceFacets.year],
+      ['车型分类',file.vehicleEnergy ?? file.referenceFacets.model]
+    ];
+    const content = item => {
+      const { exteriorColor, interiorColor, productPoint } = item.generalInfo.attrs;
+      return [['车系颜色',[exteriorColor, interiorColor].filter(Boolean).join('、')],
+        ['产品点',productPoint], ['用车场景',assetScene(item)]];
+    };
+    const size = item => ['素材尺寸', item.dimensions || (item.width && item.height ? item.width >= item.height ? '横版' : '竖版' : '')];
+    const format = item => ['素材格式', item.assetFormat || window.IMAssetDetail.format(item)];
+    const department = ['产出部门',file.department];
+    const stage = ['营销阶段',file.marketingStage || file.stage];
+    const type = file.materialType || labelByType[file.type];
+    const config = { header:'公共素材 / 通用', type:file.type, file, images, title:listTitle(title), description, general:true };
+    if (images && group) {
+      return { ...config, title:group.name, description:group.description ?? group.metadata?.description,
+        rows:[...vehicle, department, stage, ['素材分类',type], ...validityRows(file)],
+        imageInfo(image) {
+          const info = image.generalInfo;
+          return { title:listTitle(info.title), description:info.description, rows:[
+            ...content(image), ['合作联名',image.partner], size(image), format(image),
+            ['创建时间',localTime(creationTime(image))]] };
+        }
+      };
+    }
+    return { ...config, rows:[
+      ...vehicle, ...content(file), stage, ['素材类型',type], format(file), ['合作联名',file.partner],
+      department, size(file), ...validityRows(file), ['创建日期',localTime(creationTime(file)).slice(0,10)]
+    ] };
+  }
+
+  function videoDuration(value) {
+    if (!Number.isFinite(value)) return '';
+    return [Math.floor(value / 60), Math.floor(value % 60)].map(part => String(part).padStart(2, '0')).join(':');
+  }
+
   // The existing editor has three directory selectors. Represent deeper folders by their path.
-  async function getCatalog() {
-    const { folders, assets, groups } = await readRecords();
+  async function getCatalog({ forSavedReferences = false } = {}) {
+    const { folders, assets, groups } = publicRecords(await readRecords());
     const publishedAssets = assets.filter(isPublished).map(item => {
       const path = folderPath(folders, item.folder);
-      return { ...item, aiTags:assetTags(item, path), referenceFacets:facetValues(item, path) };
+      return { ...item, aiTags:assetTags(item, path), referenceFacets:item.referenceFacets || facetValues(item, path) };
     });
     const membersByGroup = new Map();
     for (const asset of publishedAssets) {
@@ -927,7 +1175,7 @@
       const main = members.find(item => !item.parentId) || members[0];
       const mentionGroup = {
         id: 'group:' + group.id, source: 'public-group', sourceGroup: 'public', type: 'group',
-        groupId: group.id, name: group.name, src: main.src, poster: main.poster,
+        groupId: group.id, name: group.name, src: main.src, poster: main.poster, coverSrc: members[0].src,
         mainAssetId: main.id, mainAssetName: main.name, memberCount: members.length, order: group.order, aiTags: main.aiTags, referenceFacets: main.referenceFacets,
         description: '图片组 · ' + members.length + ' 项 · 主素材：' + main.name,
       };
@@ -953,7 +1201,11 @@
       return { id: folder.id, name: folder.name, note: folder.note, children, samples };
     };
     return childrenOf(folders, '').filter(folder => canViewCategory(rootCategory(folder)))
-      .map(folder => ({ ...toNode(folder, 1), category:rootCategory(folder) }));
+      .map(folder => {
+        const category = rootCategory(folder);
+        if (category === 'people' && !forSavedReferences) return { id:folder.id, name:folder.name, category, children:[], samples:[] };
+        return { ...toNode(folder, 1), category };
+      });
   }
 
   const icons = {
@@ -1175,7 +1427,6 @@
   function mountFilterControls(panel, config) {
     const root = panel;
     const facets = config.facets || new Map();
-    let alive = true;
     const updateResults = () => config.onChange?.(Object.fromEntries(facets));
     const layoutFilterPanel = () => placeFacetMenu();
     const facetPrefix = 'im-public-filter-' + id();
@@ -1232,6 +1483,10 @@
       const rect = trigger.getBoundingClientRect();
       const viewport = body.getBoundingClientRect();
       const gap = openFacet === 'date' ? 8 : 4;
+      if (rect.bottom <= viewport.top || rect.top >= viewport.bottom) {
+        setFacetOpen(null);
+        return;
+      }
       const below = viewport.bottom - rect.bottom - gap;
       const above = rect.top - viewport.top - gap;
       const defaultHeight = openFacet === 'date' ? Infinity : 302;
@@ -1243,11 +1498,11 @@
       const menu = root.querySelector('.im-facet-calendar');
       if (!menu || !calendarMonth) return;
       const year = calendarMonth.getFullYear();
-      const today = calendarValue(new Date()), selected = facets.get('date') || [];
+      const today = calendarValue(new Date()), selected = facets.get('date')?.[0] || '';
       const years = calendarMode === 'year', startYear = Math.floor(year / 12) * 12;
       const cells = Array.from({ length:12 }, (_, index) => {
         const value = years ? String(startYear + index) : year + '-' + String(index + 1).padStart(2,'0');
-        const active = years ? selected.some(month => month.startsWith(value + '-')) : selected.includes(value);
+        const active = years ? selected.startsWith(value + '-') : selected === value;
         const current = years ? value === today.slice(0,4) : value === today;
         const tabStop = years ? Number(value) === calendarYearFocus : value === calendarFocus;
         return '<button type="button" class="im-calendar-cell' + (active ? ' is-selected' : '') + '" data-calendar-' + (years ? 'year-value' : 'value') + '="' + value + '" tabindex="' + (tabStop ? '0' : '-1') + '" aria-label="' + (years ? value + '年' : year + '年' + (index + 1) + '月') + '" aria-pressed="' + active + '"' + (current ? ' aria-current="true"' : '') + '>' + (years ? value + '年' : (index + 1) + '月') + '</button>';
@@ -1267,9 +1522,12 @@
       if (!keepOpen) facetQueries.delete(key);
       const menuScroll = panel.querySelector('[data-facet-menu="' + key + '"]')?.scrollTop || 0;
       if (values.length) facets.set(key, values); else facets.delete(key);
+      if (key === 'series' && values.includes('多车型')) {
+        facets.delete('model'); facets.delete('year');
+      }
       openFacet = keepOpen ? key : null;
       renderFacets(); updateResults();
-      if (keepOpen && key !== 'date') {
+      if (keepOpen) {
         const input = panel.querySelector('[data-facet-query="' + key + '"]');
         if (input) {
           input.value = query || values.join('、');
@@ -1280,9 +1538,14 @@
         menu.scrollTop = menuScroll;
         placeFacetMenu();
       }
-      if (keepOpen && key === 'date') renderCalendar(true);
-      else root.querySelector('[data-facet-query="' + key + '"], [data-open-facet="' + key + '"]')?.focus({ preventScroll:true });
+      root.querySelector('[data-facet-query="' + key + '"], [data-open-facet="' + key + '"]')?.focus({ preventScroll:true });
     }
+    // A label click must activate its checkbox before focus leaves the combobox.
+    panel.addEventListener('mousedown', event => {
+      if (event.button === 0 && event.target.closest('.im-facet-multi-option') && !event.target.matches('input')) {
+        event.preventDefault();
+      }
+    });
     panel.addEventListener('change', event => {
       const key = event.target.dataset.facet;
       if (!key) return;
@@ -1330,6 +1593,7 @@
         if (event.key === 'Escape' && openFacet) {
           event.preventDefault(); event.stopPropagation(); setFacetOpen(null); trigger.focus(); return;
         }
+        if (event.isComposing) return;
         if (event.key === 'Enter' && event.target.dataset.facetQuery) {
           event.preventDefault();
           const choices = [...field.querySelectorAll('[data-select-facet]:not([hidden]), .im-facet-multi-option:not([hidden]) input')];
@@ -1346,21 +1610,19 @@
         setFacetOpen(trigger.dataset.openFacet || trigger.dataset.facetQuery);
         const choices = [...field.querySelectorAll('[data-select-facet]:not([hidden]), .im-facet-multi-option:not([hidden]) input')];
         const current = choices.indexOf(event.target);
-        let next = event.key === 'ArrowUp' ? current - 1 : current + 1;
+        let next = event.key === 'ArrowUp' ? (current < 0 ? -1 : current - 1) : current + 1;
         if (event.key === 'Home') next = 0;
         if (event.key === 'End') next = choices.length - 1;
         choices[(next + choices.length) % choices.length]?.focus();
       });
       panel.addEventListener('click', event => {
-        const model = event.target.closest('[data-facet-query]');
-        if (model) { setFacetOpen(model.dataset.facetQuery); return; }
+        const queryKey = event.target.dataset.facetQuery;
+        if (queryKey) { setFacetOpen(openFacet === queryKey ? null : queryKey); return; }
         const control = event.target.closest('button');
         if (!control) return;
         if (control.dataset.clearFacet) { setFacetValue(control.dataset.clearFacet, ''); return; }
         if (control.dataset.calendarValue) {
-          calendarFocus = control.dataset.calendarValue;
-          const isCurrentMonth = calendarFocus === calendarValue(new Date());
-          setFacetValue('date', calendarFocus, { toggle:!isCurrentMonth, keepOpen:true });
+          setFacetValue('date', control.dataset.calendarValue);
           return;
         }
         if (control.dataset.calendarYearValue) {
@@ -1381,11 +1643,7 @@
         if (key) { setFacetOpen(openFacet === key ? null : key); if (key === 'date' && openFacet) renderCalendar(true); return; }
         if (control.dataset.selectFacet) {
           const value = control.dataset.selectFacet === 'date' && control.value ? calendarValue(new Date()) : control.value;
-          if (control.dataset.selectFacet === 'date' && value) {
-            calendarFocus = value; calendarMonth = calendarDate(value);
-            calendarMode = 'month'; calendarYearFocus = calendarMonth.getFullYear();
-          }
-          setFacetValue(control.dataset.selectFacet, value, { keepOpen:control.dataset.selectFacet === 'date' && Boolean(value) });
+          setFacetValue(control.dataset.selectFacet, value);
           return;
         }
         if (control.dataset.toggleFacet) {
@@ -1403,32 +1661,29 @@
         renderFacets(); updateResults();
         control.focus({ preventScroll:true });
       });
-      panel.addEventListener('focusout', event => {
-        if (openFacet !== 'date') return;
-        if (event.relatedTarget) {
-          if (!root.querySelector('.im-facet-calendar')?.parentElement.contains(event.relatedTarget)) setFacetOpen(null);
-        } else requestAnimationFrame(() => {
-          if (alive && openFacet === 'date' && !root.querySelector('.im-facet-calendar')?.parentElement.contains(document.activeElement)) setFacetOpen(null);
-        });
-      });
+    // Only the active input and its popup count as inside. The label and field padding do not.
+    function outside(event) {
+      if (!openFacet) return;
+      const menu = panel.querySelector('[data-facet-menu="' + openFacet + '"]');
+      if (!menu?.contains(event.target) && !menu?.previousElementSibling?.contains(event.target)) setFacetOpen(null);
+    }
     function renderFacets() {
       const category = config.getCategory?.() || 'vehicle';
       const records = config.getRecords?.() || [];
-      const categoryFilters = ['general','creative'].includes(category) ? filterLabels.filter(([key]) => !['model','year','color','point'].includes(key)) : filterLabels;
-      const fields = categoryFilters.map(([key, label]) => {
+      panel.classList.toggle('im-general-facets', category === 'vehicle');
+      const fields = filterFields(category, records, facets).map(({ key, label, choices }) => {
         const values = facets.get(key) || [];
-        const extraOptions = extensibleFacets.has(key) ? records.flatMap(record => record[key] || []).sort((a,b) => a.localeCompare(b,'zh-CN')) : [];
-        const choices = [...new Set([...(facetOptions[key] || []), ...extraOptions, ...values])];
         const menuId = facetPrefix + '-' + key;
         const name = '<span class="im-facet-label">' + label + '</span>';
         const clear = '<button type="button" class="im-facet-clear-action" data-clear-facet="' + key + '" aria-label="清空' + label + '">' + facetGlyph('remove') + '</button>';
-        if (key === 'date') return '<div class="im-facet-field">' + name + '<div class="im-facet-date-control"><button type="button" class="im-facet-trigger im-facet-date" aria-label="' + label + '" aria-haspopup="dialog" aria-controls="' + menuId + '" aria-expanded="' + (openFacet === key) + '" data-open-facet="date" data-selected="' + !!values.length + '"><span>' + esc(values.join('、') || '选择年月') + '</span>' + facetGlyph('calendar') + '</button>' + (values.length ? clear : '') + '</div><div id="' + menuId + '" class="im-facet-calendar" role="dialog" aria-label="选择创建年月" data-facet-menu="date"' + (openFacet === key ? '' : ' hidden') + '></div></div>';
+        if (key === 'date') return '<div class="im-facet-field">' + name + '<div class="im-facet-date-control"><button type="button" class="im-facet-trigger im-facet-date" aria-label="' + label + '" aria-haspopup="dialog" aria-controls="' + menuId + '" aria-expanded="' + (openFacet === key) + '" data-open-facet="date" data-selected="' + !!values.length + '"><span>' + esc(values[0] || '选择年月') + '</span>' + facetGlyph('calendar') + '</button>' + (values.length ? clear : '') + '</div><div id="' + menuId + '" class="im-facet-calendar" role="dialog" aria-label="选择创建年月" data-facet-menu="date"' + (openFacet === key ? '' : ' hidden') + '></div></div>';
         if (pillFacets.has(key)) {
           const pills = choices.map(value => '<button type="button" data-toggle-facet="' + key + '" value="' + esc(value) +
-            '" aria-pressed="' + values.includes(value) + '">' + esc(value) + '</button>').join('');
+            '" title="' + esc(value) + '" aria-pressed="' + values.includes(value) + '">' + esc(value) + '</button>').join('');
           return '<div class="im-facet-field">' + name + '<div class="im-facet-pills" data-pill-group="' + key + '" role="group" aria-label="' + label + '">' + pills + '</div></div>';
         }
-        const trigger = '<div class="im-facet-model" data-selected="' + !!values.length + '" data-query-active="' + !!values.length + '"><input type="text" role="combobox" aria-label="' + label + '" aria-haspopup="listbox" aria-controls="' + menuId + '" aria-expanded="' + (openFacet === key) + '" autocomplete="off" placeholder="全部车型" value="' + esc(values.join('、')) + '" data-facet-query="' + key + '">' +
+        const placeholder = category === 'vehicle' ? '全部' : '全部' + label;
+        const trigger = '<div class="im-facet-model" data-selected="' + !!values.length + '" data-query-active="' + !!values.length + '"><input type="text" role="combobox" aria-label="' + label + '" aria-haspopup="listbox" aria-controls="' + menuId + '" aria-expanded="' + (openFacet === key) + '" autocomplete="off" placeholder="' + placeholder + '" value="' + esc(values.join('、')) + '" data-facet-query="' + key + '">' +
           '<button type="button" data-open-facet="' + key + '" aria-label="展开' + label + '" aria-expanded="' + (openFacet === key) + '">' + facetGlyph('search', 'im-facet-model-search') + facetGlyph('chevron', 'im-facet-chevron') + '</button>' + clear + '</div>';
         const single = key === 'model';
         const rows = choices.map(value => single
@@ -1439,13 +1694,15 @@
       const body = panel.querySelector('.im-facet-body');
       const scrollTop = body.scrollTop;
       body.innerHTML = '<div class="im-facet-grid">' + fields.join('') + '</div>';
+      body.querySelectorAll('.im-facet-multi-option, .im-facet-date').forEach(option => { option.title = option.textContent; });
+      body.querySelectorAll('[data-facet-query]').forEach(input => { input.title = input.value; });
       panel.querySelectorAll('[data-reset-filters]').forEach(button => { button.disabled = !facets.size; });
       body.scrollTop = scrollTop;
       layoutFilterPanel();
       if (openFacet === 'date') renderCalendar();
     }
-    function outside(event) { if (openFacet && !panel.querySelector('[data-facet-menu="' + openFacet + '"]')?.parentElement.contains(event.target)) setFacetOpen(null); }
     document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside, true);
     window.addEventListener('resize', placeFacetMenu);
     panel.addEventListener('scroll', placeFacetMenu, true);
     return {
@@ -1453,11 +1710,49 @@
       update(values) {
         const next = JSON.stringify(values), current = JSON.stringify(Object.fromEntries(facets));
         if (next === current) return;
+        setFacetOpen(null);
         facets.clear(); Object.entries(values).forEach(([key, value]) => { if (value.length) facets.set(key, value); });
         renderFacets();
       },
-      destroy() { alive = false; document.removeEventListener('pointerdown', outside, true); window.removeEventListener('resize', placeFacetMenu); panel.removeEventListener('scroll', placeFacetMenu, true); }
+      destroy() {
+        document.removeEventListener('pointerdown', outside, true);
+        document.removeEventListener('focusin', outside, true);
+        window.removeEventListener('resize', placeFacetMenu);
+        panel.removeEventListener('scroll', placeFacetMenu, true);
+      }
     };
+  }
+
+  function isUpcomingCategory(category) {
+    return category === 'creative' || category === 'people';
+  }
+
+  function upcomingPlaceholder(category) {
+    const symbol = category === 'creative'
+      ? '<circle cx="68" cy="47" r="5.5" fill="#b9a9fc"/><path d="M57 74l12-14q3-3 6 0l6 6 11-14q3-4 6 0l10 14v6q0 4-4 4H61q-4 0-4-2Z" fill="url(#im-lib-violet)"/>'
+      : '<circle cx="82" cy="49" r="10" fill="url(#im-lib-violet)"/><path d="M62 74c0-7 9-12 20-12s20 5 20 12q0 3-3 3H65q-3 0-3-3Z" fill="url(#im-lib-violet)"/>';
+    return `<div class="im-lib-upcoming" role="status">
+      <svg aria-hidden="true" viewBox="0 0 164 116" fill="none">
+        <defs>
+          <linearGradient id="im-lib-violet" x2=".85" y2="1">
+            <stop stop-color="#beaaff"/><stop offset="1" stop-color="#7156e5"/>
+          </linearGradient>
+          <linearGradient id="im-lib-paper" x2=".5" y2="1">
+            <stop stop-color="white"/><stop offset="1" stop-color="#edeaff"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="82" cy="101" rx="42" ry="3" fill="#9a85ed" opacity=".14"/>
+        <rect x="36" y="20" width="76" height="60" rx="12" transform="rotate(-14 74 50)" fill="url(#im-lib-violet)" opacity=".75"/>
+        <g class="im-lib-art-card" transform="rotate(7 82 58)">
+          <rect x="44" y="28" width="76" height="60" rx="12" fill="url(#im-lib-paper)" stroke="white" stroke-width="2"/>
+          ${symbol}
+        </g>
+        <path d="M125 9q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12Z" fill="url(#im-lib-violet)"/>
+        <path d="M27 65q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="#b3a2f6"/>
+        <circle cx="139" cy="64" r="3" fill="#c8bafa"/><circle cx="22" cy="37" r="2" fill="#a48df5"/>
+      </svg>
+      <span>功能即将上线，敬请期待～</span>
+    </div>`;
   }
 
   function render(container, options = {}) {
@@ -1467,12 +1762,14 @@
     container.replaceChildren(root);
     let data = { folders: [], assets: [], groups: [] };
     const pendingReviewView = options.admin && options.initialStatus === 'pending';
-    let category = options.initialPeople ? 'people' : options.admin ? (pendingReviewView ? 'all' : 'general') : (canViewCategory('vehicle') ? 'vehicle' : categories.find(item => item.key !== 'all' && canViewCategory(item.key))?.key || 'all'), selected = '', directoryPicker, assetStatus = pendingReviewView ? 'pending' : 'all';
+    let category = options.initialPeople ? 'people' : options.admin ? (pendingReviewView ? 'all' : 'general') : (canViewCategory('vehicle') ? 'vehicle' : categories.find(item => ['creative','people'].includes(item.key) && canViewCategory(item.key))?.key || ''), selected = '', directoryPicker, assetStatus = pendingReviewView ? 'pending' : 'all';
     const expandedDirectories = new Set(options.admin ? ['category:general'] : []);
+    let sort = 'recent';
+    const isGeneral = () => !options.admin && category === 'vehicle';
     let query = '', type = '', ticket = 0, alive = true, dialog, popup, timer, activeFolderPicker;
     const isWritable = () => !data.readOnly && (typeof options.canManage === 'function' ? options.canManage() : (options.canManage ?? (window.IMManagement?.can('library.manage') ?? true)));
     const canReview = () => !data.readOnly && (typeof options.canReview === 'function' ? options.canReview() : (options.canReview ?? (window.IMManagement?.can('library.review') ?? false)));
-    const visibleCategoryTabs = () => options.admin ? categories : categories.filter(item => item.key === 'all' || canViewCategory(item.key));
+    const visibleCategoryTabs = () => options.admin ? categories : categories.filter(item => !['all','general'].includes(item.key) && canViewCategory(item.key));
     root.innerHTML = (!options.admin ? '<header class="im-lib-heading"><h1>公共素材</h1></header>' : '') +
       (options.admin ? '<div class="im-lib-admin-layout"><aside class="im-lib-admin-sidebar"><div class="im-lib-admin-sidebar-head"><h2>素材目录</h2><button class="im-lib-btn im-lib-admin-manage" type="button" data-action="folders" hidden>目录管理</button></div><div class="im-lib-folders" aria-label="筛选目录"></div></aside>' +
         '<section class="im-lib-admin-main"><section class="im-lib-panel"><div class="im-lib-tools"><label class="im-lib-search">' + icon('search') + '<input type="search" placeholder="搜索名称、关键词" aria-label="搜索名称、关键词"></label>' +
@@ -1481,8 +1778,8 @@
         '<div class="im-lib-grid" aria-label="素材列表"></div></div></section></div>' :
         '<section class="im-lib-panel"><div class="im-lib-tools"><label class="im-lib-search"><img src="assets/workspace/public-filter-search.svg" alt=""><input type="search" placeholder="素材名称、关键词" aria-label="素材名称、关键词"></label>' +
         '<div class="im-lib-actions"></div></div><div class="im-lib-folders" aria-label="筛选目录"></div></section>' +
-        '<div class="im-lib-results-head"><div class="im-lib-results-label"><h2 class="im-lib-location"></h2>' +
-        '<button type="button" class="im-public-filter-toggle" aria-controls="im-public-library-filters" aria-expanded="false" aria-label="展开筛选"><img src="assets/workspace/public-filter-closed.svg" alt=""></button></div><div class="im-lib-type-filter" hidden></div></div>' +
+        '<div class="im-lib-results-head"><div class="im-lib-results-label"><h2 class="im-lib-location" aria-live="polite" aria-atomic="true"></h2>' +
+        '<button type="button" class="im-public-filter-toggle" aria-controls="im-public-library-filters" aria-expanded="false" aria-label="展开筛选"><img src="assets/workspace/public-filter-closed.svg" alt=""><span hidden>筛选</span></button></div><div class="im-lib-type-filter" hidden></div></div>' +
         '<div class="im-lib-results-layout"><div class="im-lib-grid" aria-label="素材列表"></div></div>') + '<div class="im-lib-toast" role="status" hidden></div>';
     const $ = selector => root.querySelector(selector);
     function toast(message) {
@@ -1493,7 +1790,7 @@
     }
     const closePopup = () => { popup?.remove(); popup = null; };
     const facets = new Map();
-    let filtersOpen = false, filterControls;
+    let filtersOpen = false, filterControls, filterHeaderObserver;
     function layoutFilterPanel() {
       const panel = $('.im-lib-facets');
       if (!panel || panel.hidden) return;
@@ -1502,6 +1799,23 @@
     }
     if (!options.admin) {
       root.classList.add('im-public-library');
+      const tabs = $('.im-lib-panel'), header = $('.im-lib-results-head');
+      filterHeaderObserver = new ResizeObserver(() => {
+        root.style.setProperty('--im-category-height', tabs.offsetHeight + 'px');
+        root.style.setProperty('--im-pinned-height', (tabs.offsetHeight + header.offsetHeight) + 'px');
+        layoutFilterPanel();
+      });
+      filterHeaderObserver.observe(tabs);
+      filterHeaderObserver.observe(header);
+      const sorter = document.createElement('select');
+      sorter.className = 'im-general-sort';
+      sorter.setAttribute('aria-label','排序方式');
+      for (const [key,label] of Object.entries(generalSorts)) sorter.add(new Option(label,key));
+      sorter.onchange = () => { sort = sorter.value; updateResults(); };
+      const sortField = document.createElement('span');
+      sortField.className = 'im-general-sort-field';
+      sortField.append(sorter);
+      $('.im-lib-results-head').append(sortField);
       $('.im-lib-heading').append($('.im-lib-tools'));
       const panel = document.createElement('section');
       panel.className = 'im-lib-facets im-public-filter-controls';
@@ -1511,8 +1825,13 @@
       $('.im-lib-results-layout').prepend(panel);
       filterControls = mountFilterControls(panel, { facets, getCategory:() => category, getRecords:() => {
         const within = selected ? new Set(descendants(data.folders, selected)) : categoryFolderIds(category);
-        return data.assets.filter(item => isPublished(item) && within.has(item.folder)).map(item => facetValues(item, folderPath(data.folders, item.folder)));
-      }, onChange:updateResults });
+        return data.assets.filter(item => isPublished(item) && (!isGeneral() || item.generalInfo) && within.has(item.folder))
+          .map(item => item.referenceFacets || facetValues(item, folderPath(data.folders, item.folder)));
+      }, onChange() {
+        updateFilterToggle();
+        if (isGeneral() && getComputedStyle(panel).position === 'sticky') window.scrollTo(0,0);
+        updateResults();
+      } });
       const toggle = $('.im-public-filter-toggle');
       toggle.addEventListener('click', () => setFiltersOpen(!filtersOpen));
       const closeFilters = () => { setFiltersOpen(false); toggle.focus({ preventScroll:true }); };
@@ -1528,16 +1847,27 @@
       filtersOpen = open;
       if (!open) filterControls?.close();
       renderFacets();
+      const panel = $('.im-lib-facets');
+      if (open && getComputedStyle(panel).position === 'relative') panel.scrollIntoView({block:'start'});
+    }
+    function isUpcoming() {
+      return !options.admin && isUpcomingCategory(category);
+    }
+    function updateFilterToggle() {
+      const toggle = $('.im-public-filter-toggle');
+      const expanded = filtersOpen && !isUpcoming();
+      toggle.hidden = isUpcoming();
+      toggle.querySelector('span').hidden = !isGeneral();
+      toggle.classList.toggle('is-filtered', !!facets.size);
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-label', (expanded ? '收起筛选' : '展开筛选') + (facets.size ? '，已应用 ' + facets.size + ' 项筛选' : ''));
+      toggle.querySelector('img').src = 'assets/workspace/public-filter-' + (expanded || facets.size ? 'open' : 'closed') + '.svg';
+      return expanded;
     }
     function renderFacets() {
       if (options.admin) return;
       const panel = $('.im-lib-facets');
-      const toggle = $('.im-public-filter-toggle');
-      const expanded = filtersOpen && category !== 'people';
-      toggle.hidden = category === 'people';
-      toggle.setAttribute('aria-expanded', String(expanded));
-      toggle.setAttribute('aria-label', expanded ? '收起筛选' : facets.size ? '展开筛选（已筛选）' : '展开筛选');
-      toggle.querySelector('img').src = 'assets/workspace/public-filter-' + (expanded || facets.size ? 'open' : 'closed') + '.svg';
+      const expanded = updateFilterToggle();
       panel.hidden = !expanded;
       panel.parentElement.classList.toggle('has-filters', expanded);
       if (panel.hidden) return;
@@ -1619,7 +1949,7 @@
         const coverTags = cover ? assetTags(cover, coverPath) : [];
         const tagsMarkup = '<span class="im-lib-tags" title="' + esc(coverTags.join('、')) + '">' + coverTags.map(tag => '<span class="im-lib-tag">' + esc(tag) + '</span>').join('') + '</span>';
         return '<article class="im-lib-card im-lib-group-card"><button type="button" class="im-lib-card-open" data-group-open="' + esc(group.id) + '" aria-label="查看图片组 ' + esc(group.name) + '">' +
-        '<span class="im-lib-thumb im-lib-group-cover" data-count="' + samples.length + '">' + (photos || icon('folder', 34)) + '<span class="im-lib-kind">图片组</span></span>' +
+        '<span class="im-lib-thumb im-lib-group-cover" data-count="' + samples.length + '">' + (photos || icon('folder', 34)) + '</span>' +
         '<span class="im-lib-caption"><strong title="' + esc(coverTitle) + '">' + esc(coverTitle) + '</strong><small class="im-lib-card-description" title="' + esc(coverDescription) + '">' + esc(coverDescription) + '</small>' + tagsMarkup + '</span></button>' +
         (isWritable() ? '<button type="button" class="im-lib-more" data-more="' + esc(group.id) + '" data-group-menu aria-label="管理图片组 ' + esc(group.name) + '">' + icon('more') + '</button>' : '') + '</article>';
       }
@@ -1651,10 +1981,11 @@
           (isWritable() ? '<button type="button" class="im-lib-row-action" data-asset-action="move" data-asset-id="' + esc(item.id) + '">移动</button><button type="button" class="im-lib-row-action is-danger" data-asset-action="trash" data-asset-id="' + esc(item.id) + '">删除</button>' : '') + '</div>'
         : '<div class="im-lib-card-actions"><span class="im-lib-table-muted">—</span></div>';
       if (!options.admin) {
+        const typeBadge = item.type === 'image' || item.type === 'video' ? '' : '<span class="im-lib-kind">' + kind + '</span>';
         const publicTags = assetTags(item, path);
         const publicMetadata = '<span class="im-lib-tags" title="' + esc(publicTags.join('、')) + '">' + publicTags.map(tag => '<span class="im-lib-tag">' + esc(tag) + '</span>').join('') + '</span>';
         const publicReview = item.reviewStatus === 'pending' ? '<span class="im-lib-review-status is-pending">待审核</span>' : item.reviewStatus === 'rejected' ? '<span class="im-lib-review-status is-rejected">已驳回</span>' : '';
-        return '<article class="im-lib-card"><button type="button" data-preview="' + esc(item.id) + '" class="im-lib-card-open" aria-label="预览 ' + accessibleName + '"><span class="im-lib-thumb">' + media + '<span class="im-lib-kind">' + kind + '</span>' + (item.type === 'video' ? '<span class="im-lib-play"><img src="assets/workspace/public-library-play.svg" alt=""></span>' : '') + '</span>' +
+        return '<article class="im-lib-card"><button type="button" data-preview="' + esc(item.id) + '" class="im-lib-card-open" aria-label="预览 ' + accessibleName + '"><span class="im-lib-thumb">' + media + typeBadge + (item.type === 'video' ? '<span class="im-lib-play"><img src="assets/workspace/public-library-play.svg" alt=""></span>' : '') + '</span>' +
           '<span class="im-lib-caption"><strong title="' + esc(title) + '">' + esc(title) + '</strong>' + publicReview + '<small class="im-lib-card-description" title="' + esc(assetContent(item) || '暂无内容') + '">' + esc(assetContent(item) || '暂无内容') + '</small>' + publicMetadata + '</span></button>' +
           (isWritable() && !group ? '<button type="button" class="im-lib-more" data-more="' + esc(item.id) + '" aria-label="管理 ' + accessibleName + '">' + icon('more') + '</button>' : '') + '</article>';
       }
@@ -1667,7 +1998,44 @@
         '<span class="im-lib-card-directory" title="' + esc(directoryPath) + '">' + esc(directoryPath || '—') + '</span>' +
         '<span class="im-lib-card-status">' + status + '</span>' + actions + '</article>';
     }
+    function generalCard({ file, images, title, subtitle, usageSort, id }) {
+      const video = file.type === 'video';
+      const media = images ? images.slice(0,3).map(image => '<img src="' + esc(image.src) + '" loading="lazy" alt="">').join('')
+        : video ? '<video src="' + esc(file.src) + '" poster="' + esc(file.poster || '') + '" preload="metadata" muted loop playsinline></video>'
+        : '<img src="' + esc(file.src) + '" loading="lazy" alt="">';
+      const badge = images ? images.length + ' 张' : video ? videoDuration(file.duration) : '';
+      return '<article class="im-lib-card' + (images ? ' im-lib-group-card' : '') + '"><button type="button" class="im-lib-card-open" ' +
+        (images ? 'data-group-open' : 'data-preview') + '="' + esc(id) + '" aria-label="' + (images ? '查看系列图 ' : '预览 ') + esc(title) +
+        (images ? '，共 ' + images.length + ' 张' : '') + '">' +
+        '<span class="im-lib-thumb' + (images ? ' im-lib-group-cover" data-count="' + Math.min(3,images.length) : '') + '">' + media +
+        (images || video ? '<span class="im-general-badge">' + badge + '</span>' : '') + '</span>' +
+        '<span class="im-lib-caption"><strong title="' + esc(title) + '">' + esc(title) + '</strong>' +
+        '<small class="' + (usageSort ? 'im-general-usage' : 'im-lib-upload-time') + '">' + esc(subtitle) + '</small></span></button></article>';
+    }
+    function renderGeneral(within) {
+      const files = data.assets.filter(item => within.has(item.folder));
+      const cards = generalCards(files, { query, type, sort, facets:Object.fromEntries(facets) });
+      $('.im-lib-location').innerHTML = '素材列表<span class="im-lib-count im-general-count">' + cards.length + '</span>';
+      const grid = $('.im-lib-grid');
+      grid.innerHTML = cards.map(generalCard).join('') ||
+        '<div class="im-lib-empty" role="status"><strong>没有匹配的素材</strong><button type="button" class="im-lib-btn" data-clear-general>重置搜索和筛选</button></div>';
+      grid.querySelector('[data-clear-general]')?.addEventListener('click', () => {
+        query = type = $('.im-lib-search input').value = '';
+        facets.clear(); typeMenu.select(''); filterControls.close(); update();
+      });
+      for (const video of grid.querySelectorAll('video')) {
+        const thumb = video.parentElement;
+        video.onloadedmetadata = () => { thumb.querySelector('.im-general-badge').textContent = videoDuration(video.duration); };
+        thumb.onmouseenter = () => video.play().catch(() => {});
+        thumb.onmouseleave = () => { video.pause(); video.currentTime = 0; };
+      }
+    }
     function updateResults() {
+      if (isUpcoming()) {
+        peopleHost.remove();
+        $('.im-lib-grid').innerHTML = upcomingPlaceholder(category);
+        return;
+      }
       $('.im-lib-grid').classList.toggle('is-list', !!options.admin);
       const dirs = data.folders;
       const modelPattern = catalogModelPattern(dirs);
@@ -1682,6 +2050,7 @@
       const people = peopleAllowed ? window.IMManagement.readPeople({ activeOnly: true }).filter(person => (person.name + ' ' + (person.voice || '')).toLocaleLowerCase().includes(search)) : [];
       peopleView?.setQuery(search, peopleAllowed);
       adminPeople?.setQuery(search);
+      if (isGeneral()) return renderGeneral(within);
       const matches = values => values.some(value => String(value || '').toLocaleLowerCase().includes(search));
       const cards = [];
       const groups = new Map((data.groups || []).map(group => [group.id, { group, members: [] }]));
@@ -1725,7 +2094,10 @@
     }
     function selectCategory(key, folderId = '') {
       directoryPicker?.close();
-      if (key !== category) { facets.clear(); filterControls?.close(); }
+      if (key !== category) {
+        facets.clear(); filterControls?.close();
+        if (!options.admin) { type = ''; typeMenu.select(''); }
+      }
       category = key;
       selected = folderId;
       if (key === 'people' || type === 'person') { type = ''; typeMenu.select(''); }
@@ -1805,7 +2177,7 @@
         visibleCategoryTabs().filter(item => item.key !== 'all').map(({key, name, glyph}) => {
           const hasChildren = options.admin && key !== 'all' && categoryChildren(key).length > 0;
           const active = key === category;
-          const folderName = options.admin && active && leaf ? leaf.name : ({general:'通用', vehicle:'车型', creative:'创意', people:'数字人'}[key] || name);
+          const folderName = options.admin && active && leaf ? leaf.name : ({vehicle:'通用', creative:'创意', people:'数字人'}[key] || name);
           const title = active && leaf ? ' title="' + esc(path.map(item => item.name).join(' / ')) + '"' : '';
           const attrs = hasChildren ? ' aria-haspopup="dialog" aria-expanded="false"' : '';
           return '<button type="button" class="im-lib-folder" data-category="' + key + '" aria-pressed="' +
@@ -1818,7 +2190,15 @@
       closePopup();
       const openCategory = directoryPicker?.trigger.dataset.category;
       directoryPicker?.close();
-      if (!options.admin && category !== 'all' && !canViewCategory(category)) { category = 'all'; selected = ''; }
+      if (!options.admin) {
+        if (!visibleCategoryTabs().some(item => item.key === category)) {
+          category = visibleCategoryTabs()[0]?.key || '';
+          selected = type = ''; facets.clear(); typeMenu.select('');
+        }
+        root.classList.toggle('im-general-library', isGeneral());
+        $('.im-general-sort-field').hidden = !isGeneral();
+        $('.im-public-filter-toggle').classList.toggle('im-general-filter', isGeneral());
+      }
       if (!options.admin && !canViewCategory('people') && type === 'person') { type = ''; typeMenu.select(''); }
       const path = folderPath(data.folders, selected);
       if (selected && (!path.length || rootCategory(path[0]) !== category)) selected = '';
@@ -1827,7 +2207,7 @@
       const managingPeople = options.admin && peopleContext && (window.IMManagement.can('people.manage') || window.IMManagement.can('people.review'));
       typeMenu.host.querySelector('[data-type-filter="person"]').hidden = category !== 'all' || (!options.admin && !canViewCategory('people'));
       root.classList.toggle('im-lib-people', !options.admin && peopleContext);
-      $('.im-lib-results-head').hidden = options.admin && peopleContext;
+      $('.im-lib-results-head').hidden = options.admin ? peopleContext : isUpcoming();
       const statusTabs = $('.im-lib-status-tabs');
       if (statusTabs) {
         statusTabs.hidden = peopleContext;
@@ -1858,7 +2238,7 @@
       const now = ++ticket;
       const next = await readRecords();
       if (!alive || now !== ticket) return;
-      data = next;
+      data = options.admin ? next : publicRecords(next);
       if (rememberedModelId && !categoryRoots('vehicle').some(folder => folder.id === rememberedModelId)) rememberModel('');
       update();
       activeFolderPicker?.refresh();
@@ -1872,6 +2252,7 @@
       window.removeEventListener('im-permissions-changed', update);
       window.removeEventListener('resize', layoutFilterPanel);
       document.removeEventListener('scroll', layoutFilterPanel, true);
+      filterHeaderObserver?.disconnect();
       filterControls?.destroy();
       typeMenu.close(); directoryPicker?.close();
       peopleView?.dispose(); adminPeople?.dispose(); clearTimeout(timer); activeFolderPicker?.dispose(); dialog?.remove(); closePopup(); root.remove();
@@ -2842,6 +3223,11 @@
     }
     function designedPreview(item, members) {
       closeDialog();
+      if (isGeneral() && item.generalInfo) {
+        const images = members?.filter(member => member.generalInfo);
+        dialog = window.IMAssetDetail.open(root, generalDetail(images?.[0] || item, images));
+        return;
+      }
       const path = folderPath(data.folders, item.folder);
       const attrs = productAttributes(item, path), detail = window.IMAssetDetail;
       const rows = [
@@ -3000,5 +3386,5 @@
     const assets = await request(db.transaction('assets').objectStore('assets').getAll());
     return assets.filter(item => item.reviewStatus === 'pending').length;
   }
-  window.IMLibrary = { mountFilterControls, referenceFilterFields: filterLabels.map(([name, label]) => ({ name, label, pills: pillFacets.has(name), options: facetOptions[name] || [], extensible: extensibleFacets.has(name) })), getCatalog, getVehicleModelCodes, pendingReviews, render, fileType };
+  window.IMLibrary = { isUpcomingCategory, upcomingPlaceholder, generalCards, generalDetail, generalSorts, videoDuration, mountFilterControls, referenceFilterFields: filterLabels.map(([name, label]) => ({ name, label, pills: pillFacets.has(name), options: facetOptions[name] || [], extensible: extensibleFacets.has(name) })), getCatalog, getVehicleModelCodes, pendingReviews, render, fileType };
 })();

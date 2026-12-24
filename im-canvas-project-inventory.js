@@ -10,6 +10,33 @@
   const textId = (node, field) => 'canvas-text:' + encodeURIComponent(node.id) + ':' + field;
   const personId = group => 'canvas-person:' + encodeURIComponent(group);
   const array = value => Array.isArray(value) ? value : [];
+  // An editor may already have unsaved changes. Hand off public IDs instead of rewriting its document.
+  const seriesKey = projectId => files.documentKey(projectId) + '.image-series';
+  function pendingSeries(projectId) {
+    try {
+      const batches = JSON.parse(localStorage.getItem(seriesKey(projectId)) || '[]');
+      return array(batches).filter(batch => batch?.id && array(batch.images).length &&
+        batch.images.every(image => image?.source === 'public' && image.type === 'image' && image.id));
+    } catch { return []; }
+  }
+  function queuePublicSeries(projectId, images) {
+    const id = 'series-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random());
+    const batch = { id, images:images.map(image => ({ source:'public', type:'image', id:image.id, name:image.name })) };
+    localStorage.setItem(seriesKey(projectId), JSON.stringify([...pendingSeries(projectId), batch]));
+    notifyCanvasChanged(projectId);
+  }
+  function nextPublicSeries(projectId) {
+    const batches = pendingSeries(projectId);
+    if (!batches.length) return null;
+    // Only acknowledge an import once its nodes are in the saved document.
+    const saved = new Set(array(readDocument(projectId).nodes).map(node => node?.id));
+    const remaining = batches.filter(batch => !saved.has(batch.id + '-0'));
+    if (remaining.length !== batches.length) {
+      if (remaining.length) localStorage.setItem(seriesKey(projectId), JSON.stringify(remaining));
+      else localStorage.removeItem(seriesKey(projectId));
+    }
+    return remaining[0] || null;
+  }
   function readDocument(projectId) {
     const stored = localStorage.getItem(files.documentKey(projectId));
     try { return JSON.parse(stored || '{}') || {}; }
@@ -107,15 +134,16 @@
   let publicCatalog;
   window.addEventListener('im-library-change', () => { publicCatalog = null; });
   function currentPublicCatalog() {
-    if (!publicCatalog) publicCatalog = window.IMLibrary.getCatalog().then(flatten).catch(error => { publicCatalog = null; throw error; });
+    if (!publicCatalog) publicCatalog = window.IMLibrary.getCatalog({ forSavedReferences:true }).then(flatten).catch(error => { publicCatalog = null; throw error; });
     return publicCatalog;
   }
 
   async function managedPersonAsset(ref) {
     const library = window.IMManagement;
-    const people = ref.source === 'public-person' ? library.readPeople({activeOnly:true}) : library.readMyPeople();
     const part = /^person-media:(portrait|views|voice):(.+)$/u.exec(ref.id);
-    const person = people.find(item => item.id === (part ? part[2] : ref.id));
+    const referenceId = part ? part[2] : ref.id;
+    const people = ref.source === 'public-person' ? library.readPeople({ activeOnly:true, referenceId }) : library.readMyPeople();
+    const person = people.find(item => item.id === referenceId);
     if (!person) return null;
     const portrait = library.personPreview(person);
     const views = library.personViews(person);
@@ -288,6 +316,7 @@
       reader.cache.set(key, { id:ref.id, key, name:ref.name, type:blob.type || ref.type, assetType:ref.type, blob, size:blob.size, ref });
       add(ref);
     }
+    for (const batch of pendingSeries(projectId)) batch.images.forEach(image => add(image));
     const fields = [], groups = new Set();
     for (const node of array(doc.nodes)) {
       if (!node?.id) continue;
@@ -350,10 +379,10 @@
   }
   window.addEventListener('storage', event => {
     if (!window.IMAccess?.session.authenticated || !event.key?.startsWith(files.documentKey(''))) return;
-    const projectId = event.key.slice(files.documentKey('').length);
+    const projectId = event.key.slice(files.documentKey('').length).replace(/\.image-series$/, '');
     if (!projectId.endsWith('.viewport')) notifyCanvasChanged(projectId);
   });
-  Object.assign(files, { listCanvasAssets, notifyCanvasChanged, markHumanAssetCopy,
+  Object.assign(files, { listCanvasAssets, notifyCanvasChanged, markHumanAssetCopy, queuePublicSeries, nextPublicSeries,
     resolveCanvasAsset(ref, options = {}) {
       return createReader(ref.projectId, options).resolve(mediaRef(ref, ref.projectId, ref.type));
     }

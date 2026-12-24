@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 
 // Mount the home library's controller rather than maintaining a second set of controls.
-export function PublicFilterControls({ category = 'vehicle', assets, facets, onFacets, onClose, id = 'canvas-public-filter-fields', className = '' }) {
+export function PublicFilterControls({ category = 'reference', assets, facets, onFacets, onClose, id = 'canvas-public-filter-fields', className = '' }) {
   const host = useRef(null), controller = useRef(null);
   const latest = useRef(null);
   latest.current = { category, assets, onFacets };

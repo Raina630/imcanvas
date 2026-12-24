@@ -14,7 +14,9 @@ function fixture() {
   const window = new EventTarget();
   Object.assign(window,{ IMCanvasProjectFiles:files, IMAccess:{session:{authenticated:true}}, IMLibrary:{getCatalog:async()=>[{samples:publicItems}]},
     IMVoiceFiles:{ get:async id => recordings.get(id) } });
-  const scope = vm.createContext({ window, IMAccess:window.IMAccess, localStorage:{getItem:key=>documents.get(key)}, CustomEvent });
+  const scope = vm.createContext({ window, IMAccess:window.IMAccess, localStorage:{
+    getItem:key=>documents.get(key), setItem:(key,value)=>documents.set(key,value), removeItem:key=>documents.delete(key)
+  }, CustomEvent });
   scripts.forEach(script=>vm.runInContext(script,scope));
   const { personPreview, personViews } = window.IMManagement;
   window.IMManagement = { personPreview, personViews, readPeople:()=>people, readMyPeople:()=>myPeople };
@@ -26,6 +28,42 @@ function fixture() {
 const demo = id => ({source:'demo', id});
 const textNode = (id, content) => ({id, kind:'文本', title:'脚本', content});
 const textFile = (name, text) => new File([text],name,{type:'text/plain'});
+
+test('工作台整组添加按账号和画布隔离，画布保存前可重试，保存后不重复导入', async () => {
+  const { files, publicItems, switchOwner, doc } = fixture();
+  const images = ['c','a','b'].map(id => ({ id, name:id + '.jpg', src:id + '.jpg', type:'image' }));
+  publicItems.push(...images);
+  files.queuePublicSeries('target', images);
+  assert.equal(files.nextPublicSeries('other'), null);
+  switchOwner('bob');
+  assert.equal(files.nextPublicSeries('target'), null);
+  switchOwner('alice');
+  const batch = files.nextPublicSeries('target');
+  assert.deepEqual(Array.from(batch.images, image => image.id), ['c','a','b']);
+  assert.equal((await files.listCanvasAssets('target')).length, 3);
+  assert.equal(files.nextPublicSeries('target').id, batch.id);
+  doc('target', { nodes:batch.images.map((media, i) => ({ id:batch.id + '-' + i, kind:'图片', media })) });
+  assert.equal(files.nextPublicSeries('target'), null);
+  assert.equal((await files.listCanvasAssets('target')).length, 3);
+  doc('target', { nodes:[] });
+  assert.equal(files.nextPublicSeries('target'), null);
+});
+
+test('公共数字人不再自动填充，旧画布仍能按原 ID 读取头像和音色', () => {
+  const window = {};
+  let stored = null;
+  vm.runInNewContext(scripts[1], { window, IMAccess:{}, localStorage:{ getItem:() => stored } });
+  const { readPeople } = window.IMManagement;
+  assert.equal(readPeople().length, 0);
+  const referenceId = 'dh-jp-casual';
+  const saved = readPeople({ activeOnly:true, referenceId })[0];
+  assert.ok(saved.photos.half && saved.voiceSrc);
+  stored = JSON.stringify([{ id:'d0' }, saved, { id:'custom', name:'手动添加', enabled:false }]);
+  assert.deepEqual(Array.from(readPeople(), item => item.id), ['custom']);
+  assert.equal(readPeople({ activeOnly:true }).length, 0);
+  assert.equal(readPeople({ activeOnly:true, referenceId })[0].voiceSrc, saved.voiceSrc);
+  assert.equal(readPeople({ activeOnly:true, referenceId:'custom' }).length, 0);
+});
 
 test('joins raw uploads, all generated pages, earlier conversations and explicit people without duplicating a source', async()=>{
   const { files, uploads, people, doc, publicItems } = fixture();

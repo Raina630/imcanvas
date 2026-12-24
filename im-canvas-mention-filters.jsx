@@ -1,8 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { PublicFilterControls } from './im-canvas-public-filter-controls.jsx';
 import { AssetProjectFilter } from './im-canvas-asset-project-filter.jsx';
-import { mentionFacetLabels, mentionFacetOptions } from './im-canvas-asset-directory.js';
 
 const sources = [['mine', '画布素材'], ['public', '公共素材']];
 const types = [['', '全部'], ['text', '文本'], ['image', '图片'], ['video', '视频'], ['audio', '音频']];
@@ -17,61 +16,28 @@ function tabKeys(event) {
   event.preventDefault(); event.stopPropagation(); buttons[next].focus(); buttons[next].click();
 }
 
-export function FacetField({ name, label, options, value = [], onChange, chevron }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef(null), trigger = useRef(null);
-  const listId = useId();
-  const multiple = name === 'point';
-  useEffect(() => {
-    if (!open) return;
-    const outside = event => { if (!root.current?.contains(event.target)) setOpen(false); };
-    document.addEventListener('pointerdown', outside, true);
-    return () => document.removeEventListener('pointerdown', outside, true);
-  }, [open]);
-  function select(option) {
-    onChange(!option ? [] : multiple ? value.includes(option) ? value.filter(v => v !== option) : [...value, option] : [option]);
-    if (!multiple || !option) { setOpen(false); trigger.current?.focus(); }
-  }
-  return <div className="im-mention-facet" ref={root} onKeyDown={event => {
-    if (event.key === 'Escape' && open) {
-      event.preventDefault(); event.stopPropagation(); setOpen(false); trigger.current?.focus();
-    }
-  }}>
-    <span id={listId + '-label'}>{label}</span>
-    <button type="button" ref={trigger} className="im-mention-facet-trigger" aria-labelledby={listId + '-label'}
-      aria-expanded={open} aria-haspopup="listbox" aria-controls={open ? listId : undefined} onClick={() => setOpen(v => !v)}>
-      <span className={value.length ? '' : 'is-placeholder'}>{value.join('、') || '全部'}</span>{chevron || <ChevronDown size={16} />}
-    </button>
-    {open && <div id={listId} className="im-mention-facet-options" role="listbox" aria-label={label} aria-multiselectable={multiple || undefined}>
-      <button type="button" role="option" aria-selected={!value.length} onClick={() => select('')}>全部{!value.length && <Check size={14} />}</button>
-      {options.map(option => <button type="button" role="option" aria-selected={value.includes(option)} key={option} onClick={() => select(option)}>
-        {option}{value.includes(option) && <Check size={14} />}</button>)}
-      {!options.length && <p role="status">暂无可筛选的{label}</p>}
-    </div>}
-  </div>;
-}
-
-export function ReferenceFilterPanel({ id, assets, facets, onFacets, onClose }) {
-  return <PublicFilterControls id={id} className="im-reference-filter-panel" assets={assets}
-    facets={facets} onFacets={onFacets} onClose={onClose} />;
-}
-
 export function MentionFilters({ source, onSource, type, onType, directories = [], path = [], onPath,
   projects = [], projectId = '', onProject, onReturnToInput, query = '', onQuery,
-  searchablePublic = false, searchableCanvas = true, nodeReference = false, publicOnly = false, hideTypeFilter = false, facets = {}, onFacets, assets = [], resultCount = 0 }) {
+  searchablePublic = false, searchableCanvas = true, publicOnly = false, hideTypeFilter = false, facets = {}, onFacets, assets = [], resultCount = 0 }) {
   const [searchOpen, setSearchOpen] = useState(false), [filterOpen, setFilterOpen] = useState(false);
   const searchRef = useRef(null), searchButton = useRef(null), filterButton = useRef(null);
   const fieldsId = useId();
   const publicSearch = source === 'public' && searchablePublic;
   const activeDirectory = path[0] || directories[0]?.id;
+  const general = activeDirectory === 'vehicle';
+  const upcoming = window.IMLibrary.isUpcomingCategory(activeDirectory);
   const facetCount = Object.values(facets).reduce((sum, values) => sum + values.length, 0);
   useEffect(() => { if (searchOpen) searchRef.current?.focus({ preventScroll: true }); }, [searchOpen]);
   function closeSearch() { setSearchOpen(false); onQuery?.(''); searchButton.current?.focus(); }
+  function toggleFilters() {
+    setFilterOpen(open => !open);
+    filterButton.current?.focus({ preventScroll:true });
+  }
   function closeFilters() {
     setFilterOpen(false);
     filterButton.current?.focus({ preventScroll:true });
   }
-  return <div className="im-mention-filters" data-reference-filters={nodeReference || undefined} onMouseDown={event => event.preventDefault()} onKeyDown={event => {
+  return <div className="im-mention-filters" data-reference-filters onMouseDown={event => event.preventDefault()} onKeyDown={event => {
     if (event.key !== 'Escape' || !filterOpen || event.defaultPrevented) return;
     event.preventDefault(); event.stopPropagation(); closeFilters();
   }}>
@@ -101,26 +67,22 @@ export function MentionFilters({ source, onSource, type, onType, directories = [
       <div className="im-mention-directory-tabs">
         <div className="im-mention-directory-tab-list" role="tablist" aria-label="素材目录分类" onKeyDown={tabKeys}>
           {directories.map(folder => <button type="button" role="tab" key={folder.id} aria-selected={folder.id === activeDirectory}
-            tabIndex={folder.id === activeDirectory ? 0 : -1} onClick={() => { onPath([folder.id]); onFacets?.({}); }}>
+            tabIndex={folder.id === activeDirectory ? 0 : -1} onClick={() => { if (folder.id !== activeDirectory) { setFilterOpen(false); onPath([folder.id]); onFacets?.({}); } }}>
             {folder.name.replace(/^公共数字人$/, '数字人').replace(/^创意对标(?:素材)?$/, '创意').replace(/素材$/, '')}</button>)}
         </div>
-        <button type="button" ref={filterButton} className="im-mention-directory-filter" aria-label="筛选素材" aria-expanded={filterOpen}
-          aria-controls={filterOpen ? fieldsId : undefined} onClick={() => {
-            if (filterOpen) closeFilters();
-            else { setFilterOpen(true); filterButton.current?.focus({ preventScroll:true }); }
-          }}>
+        {!general && !upcoming && <button type="button" ref={filterButton} className="im-mention-directory-filter" aria-label="筛选素材"
+          aria-expanded={filterOpen} aria-controls={filterOpen ? fieldsId : undefined} onClick={toggleFilters}>
           <img src={icon('27e3b.svg')} alt="" width="18" height="18" />{facetCount > 0 && <b>{facetCount}</b>}
-        </button>
+        </button>}
       </div>
-      {filterOpen && (nodeReference ? <ReferenceFilterPanel id={fieldsId} assets={assets}
-        facets={facets} onFacets={onFacets} onClose={closeFilters} /> : <div id={fieldsId} className="im-mention-facet-fields" role="group" aria-label="公共素材筛选条件"
-        onMouseDown={event => event.stopPropagation()}>
-        {mentionFacetLabels.map(([name, label]) => <FacetField key={name} name={name} label={label}
-          chevron={<span className="im-mention-facet-chevron"><img src="assets/workspace/public-filter-chevron.svg" alt="" /></span>}
-          options={mentionFacetOptions(assets, name)} value={facets[name]} onChange={value => onFacets({ ...facets, [name]: value })} />)}
-        <div className="im-mention-facet-actions"><button type="button" onClick={() => onFacets({})} disabled={!facetCount}>重置筛选</button>
-          <button type="button" onClick={() => { closeFilters(); onReturnToInput?.(); }}>查看 {resultCount} 项素材</button></div>
-      </div>)}
+      {general && <div className="canvas-general-tools">
+        <h3 aria-live="polite">素材列表<span className="im-general-count">{resultCount}</span></h3>
+        <button type="button" ref={filterButton} className={'im-general-filter' + (facetCount ? ' is-filtered' : '')}
+          aria-label={facetCount ? '筛选素材（已筛选）' : '筛选素材'} aria-expanded={filterOpen}
+          aria-controls={filterOpen ? fieldsId : undefined} onClick={toggleFilters}>筛选</button>
+      </div>}
+      {!upcoming && filterOpen && <PublicFilterControls id={fieldsId} className="im-reference-filter-panel"
+        category={general ? 'vehicle' : 'reference'} assets={assets} facets={facets} onFacets={onFacets} onClose={closeFilters} />}
     </>}
   </div>;
 }

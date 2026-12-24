@@ -5,6 +5,26 @@ export function assetSourceGroup(item) {
   return item.sourceGroup || sourceGroups[item.source];
 }
 
+// The current 通用 library is backed by the vehicle catalog. The older general
+// folder remains addressable by saved references, but is not a separate tab.
+const publicTabs = [['vehicle', '通用'], ['creative', '创意'], ['people', '数字人']];
+export function publicAssetTabs(catalog) {
+  return publicTabs.filter(([key]) => catalog.some(root => root.category === key));
+}
+
+export function generalReferenceRows(items, { query, facets }, generalCards) {
+  const groups = new Map(items.filter(item => item.type === 'group').map(item => [item.groupId, item]));
+  // Some single-image pickers only accept individual references, never group IDs.
+  const files = items.filter(item => item.generalInfo).map(item =>
+    item.generalInfo.group && !groups.has(item.generalInfo.group.id)
+      ? { ...item, generalInfo:{ ...item.generalInfo, group:null } } : item);
+  return generalCards(files, { query, facets }).map(({ file, images, id, title, subtitle }) => {
+    const reference = images ? groups.get(id) : file;
+    return { ...reference, cardTitle:title, cardSubtitle:subtitle,
+      ...(images && { src:file.src, memberCount:images.length, coverImages:images.slice(0, 3) }) };
+  });
+}
+
 export function resolveMentionDirectoryPath(directories, ids) {
   let level = directories;
   for (let depth = 0; depth < ids.length; depth++) {

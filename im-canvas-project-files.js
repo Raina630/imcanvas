@@ -139,6 +139,7 @@
       return ids;
     },
     async removeProject(projectId) {
+      localStorage.removeItem(documentKey(projectId) + '.image-series');
       const name = databaseName();
       await useStore(name, 'readwrite', store => {
         const request = store.index('project').openKeyCursor(IDBKeyRange.only(projectId));
