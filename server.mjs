@@ -89,11 +89,11 @@ async function serveMatrix(req, res, pathname) {
   const type = types[extname(relativePath).toLowerCase()];
   if (!type) return reply(res, 404, 'Not found');
   try {
-    const sourcePath = relativePath === 'index.html' ? resolve(matrixRoot, 'index.html.gz') : resolve(matrixRoot, relativePath);
+    const sourcePath = relativePath === 'standalone.html' ? resolve(matrixRoot, 'standalone.html.gz') : resolve(matrixRoot, relativePath);
     const actual = await realpath(sourcePath);
     const normalizedRoot = matrixRoot.endsWith(sep) ? matrixRoot : matrixRoot + sep;
     if (actual !== matrixRoot && !actual.startsWith(normalizedRoot)) return reply(res, 404, 'Not found');
-    const headers = relativePath === 'index.html' ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : undefined;
+    const headers = relativePath === 'standalone.html' ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : undefined;
     return await serveFile(req, res, actual, type, headers);
   } catch (error) {
     if (['ENOENT', 'ENOTDIR', 'EACCES', 'ELOOP', 'ENAMETOOLONG'].includes(error.code)) return reply(res, 404, 'Not found');
