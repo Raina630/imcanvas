@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-label="原创概念汽车穿行海岸公路的插画">
+<defs>
+ <linearGradient id="s" x2="0" y2="1"><stop stop-color="#97b2b9"/><stop offset="1" stop-color="#e3e6dd"/></linearGradient>
+ <linearGradient id="o" x2="0" y2="1"><stop stop-color="#799c9d"/><stop offset="1" stop-color="#193d4c"/></linearGradient>
+ <linearGradient id="r" x1="0" x2="1" y2="1"><stop stop-color="#52616a"/><stop offset="1" stop-color="#182a36"/></linearGradient>
+ <linearGradient id="c" x2=".3" y2="1"><stop stop-color="#f2f1e8"/><stop offset=".5" stop-color="#c6d2ce"/><stop offset=".56" stop-color="#859a9d"/><stop offset="1" stop-color="#506e79"/></linearGradient>
+ <linearGradient id="g" x2=".4" y2="1"><stop stop-color="#708f99"/><stop offset="1" stop-color="#152e3d"/></linearGradient>
+ <filter id="b"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<path fill="url(#s)" d="M0 0h1000v560H0z"/>
+<circle cx="728" cy="101" r="36" fill="#edf1e3" opacity=".7"/>
+<path fill="#749499" d="m0 215 88-51 60 16 78-50 77 46 90-8 64 48 73-13 84 38 62-8 95 41H0z" opacity=".64"/>
+<path fill="url(#o)" d="M0 251h1000v309H0z"/>
+<g fill="none" stroke="#d7e4d9" opacity=".23"><path d="M0 276h507M28 290h560M0 310h396M0 357h300M0 387h217"/></g>
+<path fill="#3e5a59" d="m649 270 351-38v328H362l86-157z"/>
+<path fill="#64756a" d="m851 239 149-30v94l-306 38z"/>
+<path fill="#8b9781" d="m873 255 127-36v55l-230 33z"/>
+<path fill="url(#r)" d="M1000 297C633 307 603 349 727 401s191 99 201 159H187c184-119 160-154 358-218 95-31 207-41 455-54z"/>
+<path stroke="#b8cac0" stroke-width="4" fill="none" d="M1000 295c-352 10-429 58-312 116 120 59 161 105 169 149"/>
+<path stroke="#ccd4bf" stroke-width="3" fill="none" d="M1000 300c-298 11-372 50-267 95 124 53 206 98 222 165"/>
+<path stroke="#d9e4ca" stroke-width="3" stroke-dasharray="32 31" fill="none" d="M1000 290c-412 21-543 66-440 128 53 32 67 80 31 142"/>
+<path fill="#b8c8bb" d="m251 497 40-14 12 5-43 16zM363 424l23-9 11 4-24 10zM447 382l20-6 9 3-21 7zM524 353l19-5 8 2-19 6z"/>
+<ellipse cx="609" cy="462" rx="203" ry="20" fill="#0a202d" opacity=".7" filter="url(#b)"/>
+<g>
+<path fill="#152c37" d="m419 398 72-25 64-53q20-17 58-16l73 4q29 3 69 53l44 19 15 51-40 17-312 9-48-14z"/>
+<path fill="url(#c)" d="m415 396 80-24 60-51q20-16 57-16l71 4q35 7 70 53l49 18 12 43-33 16q-7-53-41-54-37 0-43 62l-192 8q-7-62-44-62-37 0-42 56l-41-14z"/>
+<path fill="url(#g)" stroke="#e3e8dc" stroke-width="1.5" d="m510 370 56-44q17-10 46-11l66 3q28 6 61 44z"/>
+<path stroke="#203b47" stroke-width="11" d="m617 316-5 51"/>
+<path fill="#eaf4de" opacity=".46" d="m439 390 67-16 220-6-99 17z"/>
+<path stroke="#304c58" fill="none" d="m528 384 1 48m98-54 3 55m87-60 11 27"/>
+<path fill="#eefff1" d="m422 403 92-8-10 6-82 10z"/>
+<path fill="#e7f5e6" d="m775 383 23 9 3 6-26-9z"/>
+<path fill="#1c3946" d="m423 417 60-3 8 17-68 3z"/>
+<g fill="#172c38" stroke="#233d48" stroke-width="7"><ellipse cx="490" cy="435" rx="28" ry="35"/><ellipse cx="739" cy="421" rx="29" ry="34"/></g>
+<g fill="#6e878d" stroke="#a1b3b3" stroke-width="2"><ellipse cx="490" cy="435" rx="17" ry="23"/><ellipse cx="739" cy="421" rx="18" ry="22"/></g>
+<g stroke="#c1cbc3" stroke-width="3"><path d="M490 416v38m-13-30 27 20m-28 0 28-20M739 402v38m-13-30 27 20m-27 0 27-20"/></g>
+<path stroke="#132d3b" stroke-width="4" d="m643 385 14-1m34-2 13-1"/>
+<path fill="#819c9f" stroke="#304b56" d="m724 357 17 4 1 11-14-1z"/>
+</g>
+<path fill="#0a2939" opacity=".1" d="M0 0h1000v560H0z"/>
+</svg>

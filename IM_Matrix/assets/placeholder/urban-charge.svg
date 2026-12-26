@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-label="原创银灰概念汽车在现代城市建筑下充电的夜景">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#162936"/><stop offset="1" stop-color="#415660"/></linearGradient>
+ <linearGradient id="f" x2="0" y2="1"><stop stop-color="#748184"/><stop offset="1" stop-color="#253b45"/></linearGradient>
+ <linearGradient id="b" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#dbe2dd"/><stop offset=".4" stop-color="#98b0b1"/><stop offset=".48" stop-color="#d0d9d3"/><stop offset="1" stop-color="#4c6976"/></linearGradient>
+ <linearGradient id="g" x2="0" y2="1"><stop stop-color="#647c86"/><stop offset="1" stop-color="#102735"/></linearGradient>
+ <linearGradient id="p" x2="1" y2="1"><stop stop-color="#97a9a7"/><stop offset="1" stop-color="#304c57"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<path fill="url(#bg)" d="M0 0h1000v560H0z"/>
+<path fill="#172d39" d="M0 0h1000v83H0z"/>
+<path fill="#849c9e" opacity=".24" d="M0 72h1000v5H0z"/>
+<path fill="#8ca3a5" opacity=".11" d="M55 80h5v249h-5zm204 0h5v249h-5zm203 0h5v249h-5zm204 0h5v249h-5zm203 0h5v249h-5z"/>
+<path fill="#102632" d="M0 311h1000v50H0z"/>
+<path fill="#748e92" opacity=".2" d="M0 130h1000v1H0zm0 70h1000v1H0zm0 70h1000v1H0z"/>
+<g fill="#e6efd8" opacity=".25"><path d="M101 105h59v2h-59zM305 105h59v2h-59zM510 105h59v2h-59zM714 105h59v2h-59zM918 105h59v2h-59z"/></g>
+<path fill="#102935" d="m745 0 36 0v371h-36z"/>
+<path fill="#9ab0ac" opacity=".21" d="M778 0h3v371h-3z"/>
+<path fill="url(#f)" d="M0 353h1000v207H0z"/>
+<g stroke="#a5b4ad" opacity=".13"><path d="M0 425h1000M0 510h1000M87 560l216-207M572 560l-5-207M962 560 799 353"/></g>
+<path stroke="#d4f76e" stroke-width="2" fill="none" opacity=".55" d="m133 488 170-92h498l99 92z"/>
+<ellipse cx="527" cy="442" rx="302" ry="26" fill="#10232f" opacity=".85" filter="url(#blur)"/>
+<g>
+ <path fill="#102632" d="m203 373 83-22 84-67q24-24 65-24h134q34 2 88 69l119 29q29 9 38 35l-8 30-51 12-481 2-66-17z"/>
+ <path fill="url(#b)" d="m201 376 88-26 82-65q25-24 65-23h130q41 3 91 67l123 31q26 9 32 33l-7 27-38 10q-8-58-49-58-49 0-54 65l-291 1q-7-65-53-65-46 0-52 58l-62-13z"/>
+ <path fill="url(#g)" stroke="#d2e1d8" stroke-width="1.6" d="m380 345 66-62q13-10 30-10h85q39 3 78 57z"/>
+ <path fill="#34525d" stroke="#bbcdc7" d="m366 345 63-60q-33 14-51 35l-24 28z"/>
+ <path fill="#1b3542" d="m494 272-14 68h17l15-68zM559 273l15 65 14-2-14-62z"/>
+ <path fill="#d5e0d8" opacity=".52" d="m225 368 155-17 260-17-177 28z"/>
+ <path stroke="#395663" fill="none" stroke-width="1.5" d="m391 353-4 67m113-72 2 73m112-81 13 66"/>
+ <path fill="#e9fff1" d="m211 379 117-9-14 7-103 10z"/>
+ <path fill="#b8f4c0" d="m772 367 29 11 4 6-31-11z"/>
+ <path fill="#1d3a47" d="m207 397 80-5 7 15-86 6z"/>
+ <path stroke="#27434e" stroke-width="4" d="m417 367 20-1m115-5 19-1"/>
+ <path fill="#92aaab" stroke="#304e59" d="m609 324 24 3 3 11-22 1z"/>
+ <g fill="#152c37" stroke="#1a3440" stroke-width="6"><ellipse cx="320" cy="420" rx="35" ry="41"/><ellipse cx="717" cy="414" rx="35" ry="41"/></g>
+ <g fill="#6f888e" stroke="#b0bfba" stroke-width="2"><ellipse cx="320" cy="420" rx="23" ry="29"/><ellipse cx="717" cy="414" rx="23" ry="29"/></g>
+ <g stroke="#c2cbc4" stroke-width="3"><path d="M320 395v50m-18-39 36 27m-36 0 36-27M717 389v50m-18-39 36 27m-36 0 36-27"/></g>
+ <g fill="#c8d3ca"><ellipse cx="320" cy="420" rx="6" ry="7"/><ellipse cx="717" cy="414" rx="6" ry="7"/></g>
+</g>
+<path d="M861 365c-4 41-57 44-63 3s6-77 35-72" stroke="#122a35" stroke-width="8" fill="none"/>
+<path fill="url(#p)" stroke="#94aaa6" stroke-width="1.5" d="m837 210 51-6 20 11v199l-56 5-15-12z"/>
+<path fill="#193642" d="m848 224 33-4v113l-33 3z"/>
+<path fill="#d7ff77" d="m855 238 18-2v3l-18 2z"/>
+<path fill="#d7ff77" d="m868 265-11 17h8l-4 14 13-20h-8z"/>
+<path fill="#c7ed77" opacity=".3" d="m852 309 27-3v3l-27 3z"/>
+<path fill="#c4e977" d="m848 344 34-3v3l-34 3z"/>
+<path fill="#0e2834" d="m832 294 13 2v23l-10-1z"/>
+<path fill="#183442" d="m832 409 88-5 8 15-95 7z"/>
+<path stroke="#d9efbd" opacity=".2" d="m211 456-112 83M847 429l64 87"/>
+</svg>

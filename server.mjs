@@ -21,6 +21,8 @@ await build({
 });
 
 const basePath = '/IM_Canvas';
+const matrixPath = '/IM_Matrix';
+const matrixRoot = resolve(root, 'IM_Matrix');
 const batches = await openNightBatches({ root: resolve(process.env.IM_CANVAS_BATCH_DIR || resolve(root, '.data/night-batches')) });
 const productionJobs = await openProductionJobs({ root:resolve(process.env.IM_CANVAS_PRODUCTION_DIR || resolve(root, '.data/production-jobs')) });
 const handleFeishu = createFeishuRoutes({ productionApi:createProductionRoutes({ jobs:productionJobs, serveFile }), batchApi: async (req, res, path, query, owner, body) => {
@@ -80,12 +82,31 @@ function reply(res, code, text, headers = {}) {
   res.end(text);
 }
 
+async function serveMatrix(req, res, pathname) {
+  if (!['GET', 'HEAD'].includes(req.method)) return reply(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
+  const relativePath = pathname.slice(matrixPath.length).replace(/^\/+/, '') || 'index.html';
+  if (!relativePath || relativePath.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.'))) return reply(res, 404, 'Not found');
+  const type = types[extname(relativePath).toLowerCase()];
+  if (!type) return reply(res, 404, 'Not found');
+  try {
+    const actual = await realpath(resolve(matrixRoot, relativePath));
+    const normalizedRoot = matrixRoot.endsWith(sep) ? matrixRoot : matrixRoot + sep;
+    if (actual !== matrixRoot && !actual.startsWith(normalizedRoot)) return reply(res, 404, 'Not found');
+    return await serveFile(req, res, actual, type);
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR', 'EACCES', 'ELOOP', 'ENAMETOOLONG'].includes(error.code)) return reply(res, 404, 'Not found');
+    return reply(res, 500, 'Unable to read file');
+  }
+}
+
 async function serve(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   let pathname;
   try { pathname = decodeURIComponent(req.url.split('?')[0]); }
   catch { return reply(res, 400, 'Invalid URL'); }
   if (!pathname.startsWith('/') || /[\\\0]/.test(pathname)) return reply(res, 400, 'Invalid path');
+  if (pathname === matrixPath) return reply(res, 302, '', { Location: matrixPath + '/' });
+  if (pathname.startsWith(matrixPath + '/')) return serveMatrix(req, res, pathname);
   if (pathname === '/' || pathname === basePath) {
     const queryStart = req.url.indexOf('?');
     const query = queryStart < 0 ? '' : req.url.slice(queryStart);
