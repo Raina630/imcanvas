@@ -89,10 +89,12 @@ async function serveMatrix(req, res, pathname) {
   const type = types[extname(relativePath).toLowerCase()];
   if (!type) return reply(res, 404, 'Not found');
   try {
-    const actual = await realpath(resolve(matrixRoot, relativePath));
+    const sourcePath = relativePath === 'index.html' ? resolve(matrixRoot, 'index.html.gz') : resolve(matrixRoot, relativePath);
+    const actual = await realpath(sourcePath);
     const normalizedRoot = matrixRoot.endsWith(sep) ? matrixRoot : matrixRoot + sep;
     if (actual !== matrixRoot && !actual.startsWith(normalizedRoot)) return reply(res, 404, 'Not found');
-    return await serveFile(req, res, actual, type);
+    const headers = relativePath === 'index.html' ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : undefined;
+    return await serveFile(req, res, actual, type, headers);
   } catch (error) {
     if (['ENOENT', 'ENOTDIR', 'EACCES', 'ELOOP', 'ENAMETOOLONG'].includes(error.code)) return reply(res, 404, 'Not found');
     return reply(res, 500, 'Unable to read file');
@@ -132,13 +134,13 @@ async function serve(req, res) {
   }
 }
 
-async function serveFile(req, res, path, type) {
+async function serveFile(req, res, path, type, extraHeaders = {}) {
   let file;
   try {
     file = await open(path, 'r');
     const stat = await file.stat();
     if (!stat.isFile()) return reply(res, 404, 'Not found');
-    const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': res.getHeader('Cache-Control') || 'no-cache' };
+    const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': res.getHeader('Cache-Control') || 'no-cache', ...extraHeaders };
     let range;
     if (req.headers.range) {
       range = byteRange(req.headers.range, stat.size);
