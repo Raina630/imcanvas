@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560" role="img" aria-labelledby="title desc">
+  <title id="title">后台播放数据截图（演示）</title><desc id="desc">用于演示进阶爆款视频申请的预置数据证明，所有数字为模拟值，并非真实平台返回。</desc>
+  <rect width="760" height="560" rx="24" fill="#f7f9f3"/>
+  <rect x="28" y="28" width="704" height="504" rx="18" fill="#fff" stroke="#e0e8d5"/>
+  <rect x="55" y="54" width="90" height="29" rx="7" fill="#eaf2df"/>
+  <text x="100" y="74" text-anchor="middle" font-size="14" font-family="Arial, sans-serif" fill="#6d8b4c" font-weight="700">DEMO</text>
+  <text x="55" y="125" font-size="27" font-family="Arial, sans-serif" fill="#354b2f" font-weight="600">作品数据概览 · 截图 4</text>
+  <text x="55" y="155" font-size="15" font-family="Arial, sans-serif" fill="#8d9b7e">上海静安体验中心 ｜ 冬季用车体验分享</text>
+  <rect x="55" y="183" width="650" height="111" rx="13" fill="#f1f6e9"/>
+  <text x="78" y="217" font-size="14" font-family="Arial, sans-serif" fill="#84976e">模拟播放量</text>
+  <text x="78" y="266" font-size="40" font-family="Arial, sans-serif" fill="#536f39" font-weight="600">62,620</text>
+  <text x="342" y="217" font-size="14" font-family="Arial, sans-serif" fill="#84976e">模拟互动量</text>
+  <text x="342" y="266" font-size="40" font-family="Arial, sans-serif" fill="#536f39" font-weight="600">6,164</text>
+  <line x1="55" y1="426" x2="705" y2="426" stroke="#e5ecd9"/>
+  <line x1="55" y1="373" x2="705" y2="373" stroke="#edf1e6" stroke-dasharray="4 5"/>
+  <line x1="55" y1="320" x2="705" y2="320" stroke="#edf1e6" stroke-dasharray="4 5"/>
+  <path d="M55 415 L125 404 L195 407 L265 387 L335 376 L405 363 L475 350 L545 326 L615 321 L705 303 L705 426 L55 426Z" fill="#dbecc3" opacity=".45"/>
+  <path d="M55 415 L125 404 L195 407 L265 387 L335 376 L405 363 L475 350 L545 326 L615 321 L705 303" fill="none" stroke="#91b963" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="55" y="456" font-size="12" font-family="Arial, sans-serif" fill="#a0ad90">第 1 天</text><text x="657" y="456" font-size="12" font-family="Arial, sans-serif" fill="#a0ad90">第 7 天</text>
+  <text x="55" y="503" font-size="14" font-family="Arial, sans-serif" fill="#a38c60">预置演示附件 · 非真实账号数据 · 不作为实际奖励依据</text>
+</svg>

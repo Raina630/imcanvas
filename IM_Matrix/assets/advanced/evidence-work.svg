@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560" role="img" aria-labelledby="title desc">
+  <title id="title">原创作品封面（演示）</title><desc id="desc">冬季用车原创作品的预置演示封面，使用抽象车辆与山路插画。</desc>
+  <defs><linearGradient id="sky" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#263f35"/><stop offset="1" stop-color="#71826c"/></linearGradient><linearGradient id="car" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#edf3e8"/><stop offset="1" stop-color="#bcccb9"/></linearGradient></defs>
+  <rect width="760" height="560" rx="24" fill="url(#sky)"/>
+  <circle cx="608" cy="155" r="77" fill="#d4e7c6" opacity=".17"/><path d="M0 325 173 196 339 329 500 212 760 346V560H0Z" fill="#172e27" opacity=".55"/><path d="M0 392 220 303 440 400 760 283V560H0Z" fill="#233e31"/>
+  <path d="M286 560C290 470 523 452 586 376 626 330 591 291 528 270 666 307 733 355 693 408 647 470 527 487 529 560Z" fill="#becbb4" opacity=".25"/>
+  <rect x="43" y="40" width="140" height="31" rx="7" fill="#e9f3d8" opacity=".94"/><text x="113" y="61" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#526d3c">DEMO · 原创示意</text>
+  <text x="45" y="126" font-family="Arial, sans-serif" font-size="34" font-weight="600" fill="#f4f7ef">冬天的路，也有温度。</text><text x="47" y="164" font-family="Arial, sans-serif" font-size="16" fill="#c5d3b9">冬季用车话题 · 预置作品封面</text>
+  <ellipse cx="336" cy="446" rx="221" ry="24" fill="#101f18" opacity=".35"/>
+  <path d="M141 394 184 358 256 342H381L437 374 505 391 527 418 517 440H137L125 420Z" fill="url(#car)"/>
+  <path d="M200 361 262 349H377L417 374H181Z" fill="#263f35"/>
+  <path d="M291 349 286 374M366 349 379 374" stroke="#d1ddc9" stroke-width="5"/>
+  <circle cx="207" cy="432" r="31" fill="#1e3027"/><circle cx="207" cy="432" r="17" fill="#9fb299"/><circle cx="448" cy="432" r="31" fill="#1e3027"/><circle cx="448" cy="432" r="17" fill="#9fb299"/>
+  <path d="M135 399H174M484 400H515" stroke="#f2f7e8" stroke-width="6" stroke-linecap="round"/>
+  <text x="45" y="520" font-family="Arial, sans-serif" font-size="14" fill="#bfceb3">演示附件 · 抽象原创插画 · 非实际车型或正式发布作品</text>
+</svg>

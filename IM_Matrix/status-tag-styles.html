@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>任务状态标签样式</title>
+  <style>
+    :root { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: #7b8874; background: #fff; }
+    * { box-sizing: border-box; }
+    body { width: 240px; margin: 0; background: #fff; }
+    h1 { height: 80px; margin: 0; padding: 26px 28px; background: #f7f9f4; font-size: 20px; line-height: 28px; font-weight: 650; }
+    .row { height: 86px; display: flex; align-items: center; padding-left: 28px; border-bottom: 1px solid #e8ede6; }
+    .mx-tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 9px; white-space: nowrap; font-size: 18px; line-height: 1.6; font-weight: 500; padding: 5px 12px; }
+    .mx-accent { color: #47638c; background: #edf3fd; }
+    .mx-primary { color: #28624f; background: #e5f2ec; }
+    .mx-ok { color: #4d7134; background: #edf5df; }
+    .mx-warn { color: #94621e; background: #fff3dc; }
+  </style>
+</head>
+<body>
+  <h1>任务状态</h1>
+  <div class="row"><span class="mx-tag mx-accent">待推送</span></div>
+  <div class="row"><span class="mx-tag mx-accent">待推送</span></div>
+  <div class="row"><span class="mx-tag mx-primary">待发布</span></div>
+  <div class="row"><span class="mx-tag mx-primary">待发布</span></div>
+  <div class="row"><span class="mx-tag mx-warn">已过期</span></div>
+  <div class="row"><span class="mx-tag mx-warn">已过期</span></div>
+  <div class="row"><span class="mx-tag mx-primary">审核中</span></div>
+  <div class="row"><span class="mx-tag mx-ok">已完成</span></div>
+  <div class="row"><span class="mx-tag mx-ok">已完成</span></div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四类状态标签样式</title>
+  <style>
+    :root { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: #263229; background: #eef1eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; background: #eef1eb; }
+    h1 { margin: 0 0 20px; font-size: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .group { padding: 18px; border: 1px solid #dce5d5; border-radius: 16px; background: #fff; }
+    .group h2 { margin: 0 0 16px; font-size: 17px; }
+    .row { display: flex; align-items: center; min-height: 62px; gap: 16px; border-top: 1px solid #edf0ea; }
+    .row:first-of-type { border-top: 0; }
+    .label { width: 66px; color: #899486; font-size: 12px; }
+    .mobile-tag, .admin-tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--status-border); border-radius: 7px; white-space: nowrap; font-weight: 500; font-size: 14px; line-height: 18px; }
+    .mobile-tag::before, .admin-tag::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status-push { --status-border: #cfdeec; color: #47638c; background: #edf3fd; }
+    .status-publish { --status-border: #cfe4d9; color: #28624f; background: #e5f2ec; font-weight: 600; }
+    .status-active { --status-border: #cfe4d9; color: #28624f; background: #e5f2ec; font-weight: 600; }
+    .status-review { --status-border: #f0d7a8; color: #94621e; background: #fff3dc; }
+    .status-complete { --status-border: #e2e6dc; color: #788174; background: #f3f5ef; font-weight: 400; }
+    .status-expired { --status-border: #dfe3de; color: #7b8580; background: #f0f1ee; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <h1>四类状态标签样式</h1>
+  <div class="grid">
+    <section class="group">
+      <h2>移动端 · 素材发布</h2>
+      <div class="row"><span class="label">待发布</span><span class="mobile-tag status-publish">待发布</span></div>
+      <div class="row"><span class="label">审核中</span><span class="mobile-tag status-review">审核中</span></div>
+      <div class="row"><span class="label">已完成</span><span class="mobile-tag status-complete">已完成</span></div>
+      <div class="row"><span class="label">已过期</span><span class="mobile-tag status-expired">已过期</span></div>
+    </section>
+    <section class="group">
+      <h2>移动端 · 每日互动</h2>
+      <div class="row"><span class="label">进行中</span><span class="mobile-tag status-active">进行中</span></div>
+      <div class="row"><span class="label">审核中</span><span class="mobile-tag status-review">审核中</span></div>
+      <div class="row"><span class="label">已完成</span><span class="mobile-tag status-complete">已完成</span></div>
+      <div class="row"><span class="label">已结束</span><span class="mobile-tag status-expired">已结束</span></div>
+    </section>
+    <section class="group">
+      <h2>管理后台 · 素材发布任务</h2>
+      <div class="row"><span class="label">待推送</span><span class="admin-tag status-push">待推送</span></div>
+      <div class="row"><span class="label">待发布</span><span class="admin-tag status-publish">待发布</span></div>
+      <div class="row"><span class="label">审核中</span><span class="admin-tag status-review">审核中</span></div>
+      <div class="row"><span class="label">已完成</span><span class="admin-tag status-complete">已完成</span></div>
+      <div class="row"><span class="label">已过期</span><span class="admin-tag status-expired">已过期</span></div>
+    </section>
+    <section class="group">
+      <h2>管理后台 · 每日互动任务</h2>
+      <div class="row"><span class="label">待推送</span><span class="admin-tag status-push">待推送</span></div>
+      <div class="row"><span class="label">进行中</span><span class="admin-tag status-active">进行中</span></div>
+      <div class="row"><span class="label">已完成</span><span class="admin-tag status-complete">已完成</span></div>
+      <div class="row"><span class="label">已结束</span><span class="admin-tag status-expired">已结束</span></div>
+    </section>
+  </div>
+</body>
+</html>
